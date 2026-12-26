@@ -13,6 +13,7 @@ describe("simulate", () => {
       expenseRate: 0.1,
       taxFilingType: "blue",
       age: 30,
+      consumptionTaxType: "exempt",
     });
 
     expect(result.employee.grossIncome).toBe(5_000_000);
@@ -29,6 +30,7 @@ describe("simulate", () => {
       expenseRate: 0.1,
       taxFilingType: "blue",
       age: 30,
+      consumptionTaxType: "exempt",
     });
 
     expect(mixed.employee.grossIncome).toBe(6_000_000);
@@ -45,6 +47,7 @@ describe("simulate", () => {
       expenseRate: 0.1,
       taxFilingType: "blue",
       age: 30,
+      consumptionTaxType: "exempt",
     });
     const annual = simulate({
       employeeAmount: 6_000_000,
@@ -55,6 +58,7 @@ describe("simulate", () => {
       expenseRate: 0.1,
       taxFilingType: "blue",
       age: 30,
+      consumptionTaxType: "exempt",
     });
 
     expect(monthly.employee.grossIncome).toBe(annual.employee.grossIncome);
@@ -73,6 +77,7 @@ describe("simulate", () => {
       expenseRate: 0.2,
       taxFilingType: "blue",
       age: 30,
+      consumptionTaxType: "exempt",
     });
 
     expect(result.freelance.expenses).toBe(1_200_000);
@@ -90,6 +95,7 @@ describe("simulate の breakEvenRevenue", () => {
       expenseRate: 0.2,
       taxFilingType: "white",
       age: 42,
+      consumptionTaxType: "exempt",
     };
     const { employee, breakEvenRevenue } = simulate(input);
     const atBreakEven = simulate({ ...input, freelanceAmount: breakEvenRevenue! });

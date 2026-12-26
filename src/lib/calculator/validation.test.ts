@@ -11,6 +11,7 @@ const VALID_INPUT: SimulatorInput = {
   expenseRate: 0.1,
   taxFilingType: "blue",
   age: 30,
+  consumptionTaxType: "exempt",
 };
 
 describe("validateInput", () => {

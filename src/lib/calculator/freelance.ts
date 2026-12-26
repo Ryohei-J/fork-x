@@ -1,5 +1,7 @@
 import {
   BLUE_RETURN_DEDUCTION,
+  CONSUMPTION_TAX_PAYMENT_RATES,
+  CONSUMPTION_TAX_RATE,
   NATIONAL_HEALTH_INSURANCE_BASIC_DEDUCTION,
   NATIONAL_HEALTH_INSURANCE_CARE_CAP,
   NATIONAL_HEALTH_INSURANCE_CARE_INCOME_RATE,
@@ -22,7 +24,7 @@ import {
   calcResidentTax,
   isCareInsuranceEligible,
 } from "./tax";
-import type { FreelanceBreakdown, TaxFilingType } from "./types";
+import type { ConsumptionTaxType, FreelanceBreakdown, FreelanceConditions } from "./types";
 
 /**
  * 国民健康保険料・均等割の軽減割合（7割・5割・2割軽減）を判定する。
@@ -86,16 +88,21 @@ function calcNationalHealthInsurance(
   };
 }
 
+/** 税込みの報酬に含まれる消費税から、納める額を概算する（100円未満切り捨て） */
+function calcConsumptionTax(annualRevenue: number, type: ConsumptionTaxType): number {
+  const received = (annualRevenue * CONSUMPTION_TAX_RATE) / (1 + CONSUMPTION_TAX_RATE);
+  const payable = Math.round(received * CONSUMPTION_TAX_PAYMENT_RATES[type]);
+  return Math.floor(payable / 100) * 100;
+}
+
 /** フリーランスとして働いた場合の手取りを概算する */
 export function calcFreelanceTakeHome(
   annualRevenue: number,
-  dependents: number,
-  expenseRate: number,
-  taxFilingType: TaxFilingType,
-  age: number
+  { dependents, expenseRate, taxFilingType, age, consumptionTaxType }: FreelanceConditions
 ): FreelanceBreakdown {
   const expenses = Math.round(annualRevenue * expenseRate);
-  const businessIncome = annualRevenue - expenses;
+  const consumptionTax = calcConsumptionTax(annualRevenue, consumptionTaxType);
+  const businessIncome = annualRevenue - expenses - consumptionTax;
   const returnDeduction = taxFilingType === "blue" ? BLUE_RETURN_DEDUCTION : WHITE_RETURN_DEDUCTION;
   const businessIncomeAfterReturn = Math.max(0, businessIncome - returnDeduction);
 
@@ -116,11 +123,12 @@ export function calcFreelanceTakeHome(
     businessIncomeAfterReturn,
     dependents
   );
-  const takeHomePay = annualRevenue - expenses - socialInsurance - incomeTax - residentTax;
+  const takeHomePay = businessIncome - socialInsurance - incomeTax - residentTax;
 
   return {
     grossIncome: annualRevenue,
     expenses,
+    consumptionTax,
     socialInsurance,
     nationalHealthInsurance,
     careInsurance,

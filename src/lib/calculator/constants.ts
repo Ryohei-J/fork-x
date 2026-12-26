@@ -1,3 +1,5 @@
+import type { ConsumptionTaxType } from "./types";
+
 /**
  * 概算計算用の税率・保険料率の定数。
  * 2026年分（令和8年分）の所得税・令和9年度の住民税・令和8年度の社会保険料をベースにした概算値。
@@ -85,6 +87,15 @@ export const DEFAULT_FREELANCE_EXPENSE_RATE = 0.1;
 // 確定申告の控除額（青色申告はe-Taxでの電子申告を前提とした満額、白色申告は特別控除なし）
 export const BLUE_RETURN_DEDUCTION = 650_000;
 export const WHITE_RETURN_DEDUCTION = 0;
+
+// 消費税（標準税率10%。報酬は税込みの受取額として扱う）
+export const CONSUMPTION_TAX_RATE = 0.1;
+// 受け取った消費税のうち納める割合。2割特例は個人事業者では2026年分まで、2027・2028年分は3割になる
+export const CONSUMPTION_TAX_PAYMENT_RATES: Record<ConsumptionTaxType, number> = {
+  exempt: 0,
+  twentyPercent: 0.2,
+  simplified: 0.5, // 簡易課税の第5種事業（サービス業、みなし仕入率50%）
+};
 
 // 国民健康保険料（全国平均レートによる概算。自治体ごとの差は反映しない）
 export const NATIONAL_HEALTH_INSURANCE_INCOME_RATE = 0.09; // 医療分+支援金分の所得割

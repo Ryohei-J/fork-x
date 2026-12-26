@@ -1,5 +1,5 @@
 import { calcFreelanceTakeHome } from "./freelance";
-import type { TaxFilingType } from "./types";
+import type { FreelanceConditions } from "./types";
 import { MAX_AMOUNT } from "./validation";
 
 const REVENUE_STEP = 10_000;
@@ -14,23 +14,14 @@ const REVENUE_STEP = 10_000;
  */
 export function calcBreakEvenRevenue(
   targetTakeHome: number,
-  dependents: number,
-  expenseRate: number,
-  taxFilingType: TaxFilingType,
-  age: number
+  conditions: FreelanceConditions
 ): number | null {
-  const maxGainPerYen = 1 - expenseRate;
+  const maxGainPerYen = 1 - conditions.expenseRate;
   if (maxGainPerYen <= 0) return null;
 
   let revenue = 0;
   while (revenue <= MAX_AMOUNT) {
-    const { takeHomePay } = calcFreelanceTakeHome(
-      revenue,
-      dependents,
-      expenseRate,
-      taxFilingType,
-      age
-    );
+    const { takeHomePay } = calcFreelanceTakeHome(revenue, conditions);
     const shortfall = targetTakeHome - takeHomePay;
     if (shortfall <= 0) return revenue;
     const steps = Math.floor(shortfall / maxGainPerYen / REVENUE_STEP);

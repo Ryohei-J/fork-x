@@ -1,12 +1,14 @@
 export type IncomeInputMode = "annual" | "monthly";
 export type TaxFilingType = "blue" | "white";
+/** 消費税の扱い（免税事業者、2割特例、簡易課税） */
+export type ConsumptionTaxType = "exempt" | "twentyPercent" | "simplified";
 
 export interface SimulatorInput {
   /** 正社員の場合の金額（円） */
   employeeAmount: number;
   /** employeeAmount が年収か月給か */
   employeeMode: IncomeInputMode;
-  /** フリーランスの場合の金額（円） */
+  /** フリーランスの場合の金額（円、消費税を含む受取額） */
   freelanceAmount: number;
   /** freelanceAmount が年収か月額報酬か */
   freelanceMode: IncomeInputMode;
@@ -18,7 +20,15 @@ export interface SimulatorInput {
   taxFilingType: TaxFilingType;
   /** 年齢（介護保険料の対象判定に使用） */
   age: number;
+  /** フリーランスの消費税の扱い */
+  consumptionTaxType: ConsumptionTaxType;
 }
+
+/** フリーランスの手取りを決める、報酬以外の条件 */
+export type FreelanceConditions = Pick<
+  SimulatorInput,
+  "dependents" | "expenseRate" | "taxFilingType" | "age" | "consumptionTaxType"
+>;
 
 export interface ResultBreakdown {
   /** 額面年収（フリーランスの場合は報酬総額） */
@@ -45,6 +55,8 @@ export interface EmployeeBreakdown extends ResultBreakdown {
 }
 
 export interface FreelanceBreakdown extends ResultBreakdown {
+  /** 納める消費税（免税事業者は0） */
+  consumptionTax: number;
   /** 国民健康保険料（医療分+支援金分+子ども分。介護分は careInsurance） */
   nationalHealthInsurance: number;
   /** 介護保険料（40〜64歳のみ発生） */
