@@ -40,6 +40,7 @@ Webエンジニアを対象とした「正社員 vs フリーランス」の収�
 ## 記事と更新履歴
 
 - 記事を追加するときは、`src/app/articles/(posts)/<slug>/page.mdx` を作り、`src/lib/articles.ts` に登録する。公開日・更新日・著者・出典は、登録内容から共通レイアウトが表示する
+- 試算した数字を載せる記事には、数字が計算ロジックと一致するかを確かめる `page.test.ts` を置く（例: `break-even-freelance-income`）
 - 記事の内容を見直したら `updatedAt` を更新する。出典には公的機関のページを載せる
 - 計算ロジック・機能・記事を変えたら、`src/lib/updates.ts` の先頭に追記する（`/updates` に表示）
 

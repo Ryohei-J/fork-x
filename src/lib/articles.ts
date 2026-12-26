@@ -38,6 +38,18 @@ const SOURCES = {
     title: "日本年金機構 国民年金保険料",
     url: "https://www.nenkin.go.jp/service/kokunen/hokenryo/hokenryo.html",
   },
+  employeePension: {
+    title: "日本年金機構 厚生年金保険の保険料",
+    url: "https://www.nenkin.go.jp/service/kounen/hokenryo/hoshu/20150515-01.html",
+  },
+  consumptionTaxReform: {
+    title: "国税庁 令和8年度税制改正特集（2割特例・3割特例）",
+    url: "https://www.nta.go.jp/taxes/shiraberu/zeimokubetsu/shohi/keigenzeiritsu/invoice-review/index.htm",
+  },
+  paidLeave: {
+    title: "厚生労働省 年次有給休暇とはどのような制度ですか",
+    url: "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/koyou_roudou/roudoukijun/faq/kijyunhou_6_00001.html",
+  },
 } satisfies Record<string, ArticleSource>;
 
 const CASE_STUDY_SOURCES = [
@@ -52,6 +64,20 @@ const CASE_STUDY_SOURCES = [
 ];
 
 export const ARTICLES: ArticleMeta[] = [
+  {
+    slug: "break-even-freelance-income",
+    title: "フリーランスは年収の何倍稼げば正社員と同じ手取りになる？",
+    description:
+      "「正社員の1.5倍必要」は本当かを、年収300万〜1,500万円で試算しました。経費率10%なら約1.15倍、有給休暇の分まで含めると約1.3倍が目安です。",
+    publishedAt: "2026-12-27",
+    updatedAt: "2026-12-27",
+    sources: [
+      ...CASE_STUDY_SOURCES,
+      SOURCES.employeePension,
+      SOURCES.consumptionTaxReform,
+      SOURCES.paidLeave,
+    ],
+  },
   {
     slug: "blue-return-vs-white-return",
     title: "青色申告と白色申告、フリーランスエンジニアはどちらを選ぶべきか",
