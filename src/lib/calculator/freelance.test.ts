@@ -11,8 +11,8 @@ describe("calcFreelanceTakeHome", () => {
     expect(result.nationalHealthInsurance).toBe(433_800);
     expect(result.nationalPension).toBe(203_760);
     expect(result.incomeTax).toBe(305_267);
-    expect(result.residentTax).toBe(368_244);
-    expect(result.takeHomePay).toBe(4_088_929);
+    expect(result.residentTax).toBe(373_244);
+    expect(result.takeHomePay).toBe(4_083_929);
   });
 
   it("白色申告は青色申告特別控除がない分、事業所得が65万円多くなり手取りが減る", () => {
@@ -37,9 +37,25 @@ describe("calcFreelanceTakeHome", () => {
     expect(highExpense.takeHomePay).toBeLessThan(lowExpense.takeHomePay);
   });
 
-  it("国民健康保険料（医療分+介護分）は賦課限度額（106万円）で頭打ちになる", () => {
+  it("40〜64歳の国民健康保険料は、医療分+支援金分89万円と介護分17万円でそれぞれ頭打ちになる", () => {
     const result = calcFreelanceTakeHome(100_000_000, 0, 0.1, "blue", 45);
-    expect(result.nationalHealthInsurance + result.careInsurance).toBe(1_060_000);
+    expect(result.nationalHealthInsurance).toBe(890_000);
+    expect(result.careInsurance).toBe(170_000);
+  });
+
+  it("介護分のない年齢では、国民健康保険料は89万円で頭打ちになる", () => {
+    const result = calcFreelanceTakeHome(15_000_000, 0, 0.1, "blue", 30);
+    expect(result.nationalHealthInsurance).toBe(890_000);
+    expect(result.careInsurance).toBe(0);
+  });
+
+  it("介護分だけが上限に達しても、医療分+支援金分は上限の影響を受けない", () => {
+    const result = calcFreelanceTakeHome(11_000_000, 0, 0.1, "blue", 45);
+    // 所得割の算定基礎: 11,000,000 - 1,100,000 - 650,000 - 430,000 = 8,820,000
+    // 8,820,000 * 9% + 45,000 = 838,800
+    expect(result.nationalHealthInsurance).toBe(838_800);
+    // 8,820,000 * 2% + 16,000 = 192,400 → 上限170,000
+    expect(result.careInsurance).toBe(170_000);
   });
 
   it("高所得（軽減対象外）では扶養人数が増えると国民健康保険料の均等割が増える", () => {

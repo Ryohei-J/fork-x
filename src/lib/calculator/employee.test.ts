@@ -10,8 +10,8 @@ describe("calcEmployeeTakeHome", () => {
     expect(result.careInsurance).toBe(0);
     expect(result.socialInsurance).toBe(885_000);
     expect(result.incomeTax).toBe(206_242);
-    expect(result.residentTax).toBe(304_500);
-    expect(result.takeHomePay).toBe(4_604_258);
+    expect(result.residentTax).toBe(309_500);
+    expect(result.takeHomePay).toBe(4_599_258);
   });
 
   it("内訳の合計が社会保険料の合計と一致する", () => {
@@ -79,5 +79,11 @@ describe("calcEmployeeTakeHome", () => {
     const withoutDependents = calcEmployeeTakeHome(6_000_000, 0, 30);
     const withDependents = calcEmployeeTakeHome(6_000_000, 2, 30);
     expect(withDependents.takeHomePay).toBeGreaterThan(withoutDependents.takeHomePay);
+  });
+
+  it("住民税は、住民税用の基礎控除43万円と扶養控除33万円で計算する", () => {
+    const result = calcEmployeeTakeHome(6_000_000, 1, 30);
+    // (6,000,000 - 1,640,000 - 885,000 - 430,000 - 330,000) * 10% + 5,000 = 276,500
+    expect(result.residentTax).toBe(276_500);
   });
 });
