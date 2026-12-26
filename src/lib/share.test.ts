@@ -14,6 +14,9 @@ const DEFAULTS: SimulatorInput = {
   taxFilingType: "blue",
   age: 30,
   consumptionTaxType: "exempt",
+  paidLeaveDays: 20,
+  retirementContribution: 0,
+  otherBenefits: 0,
 };
 
 describe("共有URLの条件", () => {
@@ -30,6 +33,9 @@ describe("共有URLの条件", () => {
       taxFilingType: "white",
       age: 45,
       consumptionTaxType: "simplified",
+      paidLeaveDays: 12.5,
+      retirementContribution: 240_000,
+      otherBenefits: 60_000,
     };
     expect(decodeSharedInput(encodeSharedInput(input), DEFAULTS)).toEqual(input);
   });

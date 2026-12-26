@@ -16,6 +16,9 @@ describe("simulate", () => {
       taxFilingType: "blue",
       age: 30,
       consumptionTaxType: "exempt",
+      paidLeaveDays: 20,
+      retirementContribution: 0,
+      otherBenefits: 0,
     });
 
     expect(result.employee.grossIncome).toBe(5_000_000);
@@ -35,6 +38,9 @@ describe("simulate", () => {
       taxFilingType: "blue",
       age: 30,
       consumptionTaxType: "exempt",
+      paidLeaveDays: 20,
+      retirementContribution: 0,
+      otherBenefits: 0,
     });
 
     expect(mixed.employee.grossIncome).toBe(6_000_000);
@@ -54,6 +60,9 @@ describe("simulate", () => {
       taxFilingType: "blue",
       age: 30,
       consumptionTaxType: "exempt",
+      paidLeaveDays: 20,
+      retirementContribution: 0,
+      otherBenefits: 0,
     });
     const annual = simulate({
       employeeAmount: 6_000_000,
@@ -67,6 +76,9 @@ describe("simulate", () => {
       taxFilingType: "blue",
       age: 30,
       consumptionTaxType: "exempt",
+      paidLeaveDays: 20,
+      retirementContribution: 0,
+      otherBenefits: 0,
     });
 
     expect(monthly.employee.grossIncome).toBe(annual.employee.grossIncome);
@@ -88,6 +100,9 @@ describe("simulate", () => {
       taxFilingType: "blue",
       age: 30,
       consumptionTaxType: "exempt",
+      paidLeaveDays: 20,
+      retirementContribution: 0,
+      otherBenefits: 0,
     };
 
     const monthly = simulate(input);
@@ -111,6 +126,9 @@ describe("simulate", () => {
       taxFilingType: "blue",
       age: 30,
       consumptionTaxType: "exempt",
+      paidLeaveDays: 20,
+      retirementContribution: 0,
+      otherBenefits: 0,
     });
 
     expect(result.freelance.expenses).toBe(1_200_000);
@@ -131,6 +149,9 @@ describe("simulate の breakEvenRevenue", () => {
       taxFilingType: "white",
       age: 42,
       consumptionTaxType: "exempt",
+      paidLeaveDays: 20,
+      retirementContribution: 0,
+      otherBenefits: 0,
     };
     const { employee, breakEvenRevenue } = simulate(input);
     const atBreakEven = simulate({ ...input, freelanceAmount: breakEvenRevenue! });

@@ -5,6 +5,7 @@ export type ValidationErrors = Partial<Record<keyof SimulatorInput, string>>;
 export const MAX_AMOUNT = 1_000_000_000; // 10億円（現実的な上限として設定）
 const MAX_DEPENDENTS = 20;
 const MAX_AGE = 120;
+const MAX_PAID_LEAVE_DAYS = 40;
 
 /** シミュレーターの入力値を検証し、フィールドごとのエラーメッセージを返す */
 export function validateInput(input: SimulatorInput): ValidationErrors {
@@ -57,6 +58,22 @@ export function validateInput(input: SimulatorInput): ValidationErrors {
     input.age > MAX_AGE
   ) {
     errors.age = `0〜${MAX_AGE}の範囲で整数を入力してください`;
+  }
+
+  if (
+    !Number.isFinite(input.paidLeaveDays) ||
+    input.paidLeaveDays < 0 ||
+    input.paidLeaveDays > MAX_PAID_LEAVE_DAYS
+  ) {
+    errors.paidLeaveDays = `0〜${MAX_PAID_LEAVE_DAYS}の範囲で入力してください`;
+  }
+
+  for (const key of ["retirementContribution", "otherBenefits"] as const) {
+    if (!Number.isFinite(input[key]) || input[key] < 0) {
+      errors[key] = "0以上の数値を入力してください";
+    } else if (input[key] > MAX_AMOUNT) {
+      errors[key] = "金額が大きすぎます";
+    }
   }
 
   return errors;

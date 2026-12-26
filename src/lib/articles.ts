@@ -42,6 +42,14 @@ const SOURCES = {
     title: "日本年金機構 厚生年金保険の保険料",
     url: "https://www.nenkin.go.jp/service/kounen/hokenryo/hoshu/20150515-01.html",
   },
+  pensionBenefit: {
+    title: "日本年金機構 報酬比例部分",
+    url: "https://www.nenkin.go.jp/service/yougo/hagyo/hoshuhirei.html",
+  },
+  lifeTable: {
+    title: "厚生労働省 令和7年簡易生命表 主な年齢の平均余命",
+    url: "https://www.mhlw.go.jp/toukei/saikin/hw/life/life25/dl/life25-02.pdf",
+  },
   consumptionTaxReform: {
     title: "国税庁 令和8年度税制改正特集（2割特例・3割特例）",
     url: "https://www.nta.go.jp/taxes/shiraberu/zeimokubetsu/shohi/keigenzeiritsu/invoice-review/index.htm",
@@ -68,12 +76,14 @@ export const ARTICLES: ArticleMeta[] = [
     slug: "break-even-freelance-income",
     title: "フリーランスは年収の何倍稼げば正社員と同じ手取りになる？",
     description:
-      "「正社員の1.5倍必要」は本当かを、年収300万〜1,500万円で試算しました。経費率10%なら約1.15倍、有給休暇の分まで含めると約1.3倍が目安です。",
+      "「正社員の1.5倍必要」は本当かを、年収300万〜1,500万円で試算しました。手取りを揃えるだけなら約1.15倍、有給休暇と将来の厚生年金まで含めると約1.5倍が目安です。",
     publishedAt: "2026-12-27",
     updatedAt: "2026-12-27",
     sources: [
       ...CASE_STUDY_SOURCES,
       SOURCES.employeePension,
+      SOURCES.pensionBenefit,
+      SOURCES.lifeTable,
       SOURCES.consumptionTaxReform,
       SOURCES.paidLeave,
     ],

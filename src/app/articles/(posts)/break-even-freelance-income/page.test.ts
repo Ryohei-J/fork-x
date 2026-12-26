@@ -18,11 +18,19 @@ function breakEven(salary: number, conditions: Partial<SimulatorInput> = {}) {
     taxFilingType: "blue",
     age: 30,
     consumptionTaxType: "exempt",
+    paidLeaveDays: 20,
+    retirementContribution: 0,
+    otherBenefits: 0,
     ...conditions,
   };
   const employee = simulate(input).employee;
   const revenue = calcBreakEvenRevenue(employee.takeHomePay, input)!;
-  return { employee, revenue: revenue / 10_000, freelance: calcFreelanceTakeHome(revenue, input) };
+  return {
+    employee,
+    revenue: revenue / 10_000,
+    freelance: calcFreelanceTakeHome(revenue, input),
+    benefitAdjustedRate: simulate(input).benefitAdjustedRate!,
+  };
 }
 
 const format = (value: number, digits = 1) =>
@@ -74,10 +82,23 @@ test("有給休暇と空白期間を含めた月額が計算と一致する", ()
 });
 
 test.each([300, 400, 500, 600, 700, 800, 1000, 1200, 1500])(
-  "年収%i万円で「÷10」「÷9」の目安が正社員の手取りを上回る",
+  "年収%i万円の、待遇を含めた月額の行と目安が計算と一致する",
   (salary) => {
-    const { revenue } = breakEven(salary);
-    expect((salary / 10) * 12).toBeGreaterThan(revenue);
-    expect((salary / 9) * 11).toBeGreaterThan(revenue);
+    const { base, additions, total } = breakEven(salary).benefitAdjustedRate;
+    const [baseRate, leaveRate, totalRate] = [base, base + additions.paidLeave, total].map(
+      (yen) => yen / 10_000
+    );
+    expect(article).toContain(
+      `| ${format(salary)}万円 | ${format(baseRate)}万円 | ${format(leaveRate)}万円 | ${format(totalRate)}万円 | ${format((totalRate * 12) / salary, 2)}倍 |`
+    );
+    expect(salary / 10).toBeGreaterThan(baseRate);
+    expect(salary / 9).toBeGreaterThan(leaveRate);
+    expect(salary / 8).toBeGreaterThan(totalRate);
   }
 );
+
+test("厚生年金の増加額が計算と一致する", () => {
+  const { pensionIncreasePerYear } = breakEven(600).benefitAdjustedRate;
+  expect(article).toContain(`年約${format(pensionIncreasePerYear / 10_000)}万円です`);
+  expect(article).toContain(`約${format((pensionIncreasePerYear * 20) / 10_000, 0)}万円の差になります`);
+});
