@@ -72,6 +72,8 @@ export default function SimulatorForm() {
   }
 
   useEffect(() => {
+    // 初回描画の時点では保存値をまだ読み込んでいないため、ここで保存すると保存値を初期値で上書きしてしまう
+    if (input === DEFAULT_INPUT) return;
     storedInputCache = input;
     localStorage.setItem(STORAGE_KEY, JSON.stringify(input));
   }, [input]);
