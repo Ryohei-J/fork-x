@@ -247,6 +247,7 @@ export default function SimulatorForm() {
                   employeeTakeHome={result.employee.takeHomePay}
                   freelanceTakeHome={result.freelance.takeHomePay}
                 />
+                <BreakEvenSummary revenue={result.breakEvenRevenue} />
               </section>
 
               <section className="grid flex-1 grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
@@ -310,6 +311,9 @@ export default function SimulatorForm() {
             （入力で変更可能）
           </li>
           <li>・社会保険料は全国平均レートによる概算。健康保険料率や国民健康保険料は都道府県・自治体ごとの実際の差を反映していません</li>
+          <li>
+            ・「正社員と同じ手取りになるフリーランス報酬」は、入力した必要経費率・確定申告方式・扶養人数・年齢のもとで、手取りが正社員以上になる最小の報酬です（1万円単位）
+          </li>
           <li>・個人事業税・消費税は未算入（免税事業者を前提）</li>
           <li>・介護保険料は40〜64歳のみ加算（年齢による他の控除の違いは未対応）</li>
           <li>
@@ -438,6 +442,28 @@ function DiffSummary({
       </strong>{" "}
       多い
     </p>
+  );
+}
+
+function BreakEvenSummary({ revenue }: { revenue: number | null }) {
+  return (
+    <div className="mt-4 border-t border-black/[.08] pt-4 text-zinc-500 dark:border-white/[.145] dark:text-zinc-400">
+      <h2 className="text-xs font-semibold">正社員と同じ手取りになるフリーランス報酬</h2>
+      {revenue === null ? (
+        <p className="mt-1 text-sm">この条件では計算できません。正社員の年収か必要経費率を下げてください。</p>
+      ) : (
+        <p className="mt-1 text-sm font-medium">
+          年間{" "}
+          <strong className="whitespace-nowrap text-xl font-extrabold tabular-nums text-zinc-800 dark:text-zinc-200">
+            {(revenue / 10_000).toLocaleString("ja-JP")}万円
+          </strong>{" "}
+          <span className="whitespace-nowrap">
+            （月額 約{(revenue / 12 / 10_000).toLocaleString("ja-JP", { maximumFractionDigits: 1 })}
+            万円）
+          </span>
+        </p>
+      )}
+    </div>
   );
 }
 

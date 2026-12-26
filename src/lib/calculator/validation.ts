@@ -2,7 +2,7 @@ import type { SimulatorInput } from "./types";
 
 export type ValidationErrors = Partial<Record<keyof SimulatorInput, string>>;
 
-const MAX_AMOUNT = 1_000_000_000; // 10億円（現実的な上限として設定）
+export const MAX_AMOUNT = 1_000_000_000; // 10億円（現実的な上限として設定）
 const MAX_DEPENDENTS = 20;
 const MAX_AGE = 120;
 

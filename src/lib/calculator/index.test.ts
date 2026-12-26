@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { convertAmount, simulate } from "./index";
+import type { SimulatorInput } from "./types";
 
 describe("simulate", () => {
   it("正社員とフリーランスで異なる金額を独立して計算する", () => {
@@ -75,6 +76,26 @@ describe("simulate", () => {
     });
 
     expect(result.freelance.expenses).toBe(1_200_000);
+  });
+});
+
+describe("simulate の breakEvenRevenue", () => {
+  it("その報酬を入力すると、フリーランスの手取りが正社員以上になる", () => {
+    const input: SimulatorInput = {
+      employeeAmount: 6_000_000,
+      employeeMode: "annual",
+      freelanceAmount: 6_000_000,
+      freelanceMode: "annual",
+      dependents: 1,
+      expenseRate: 0.2,
+      taxFilingType: "white",
+      age: 42,
+    };
+    const { employee, breakEvenRevenue } = simulate(input);
+    const atBreakEven = simulate({ ...input, freelanceAmount: breakEvenRevenue! });
+
+    expect(atBreakEven.freelance.takeHomePay).toBeGreaterThanOrEqual(employee.takeHomePay);
+    expect(atBreakEven.freelance.takeHomePay - employee.takeHomePay).toBeLessThan(10_000);
   });
 });
 
