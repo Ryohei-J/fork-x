@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import AdmaxAd from "@/components/AdmaxAd";
 import { convertAmount, simulate } from "@/lib/calculator";
 import { DEFAULT_FREELANCE_EXPENSE_RATE } from "@/lib/calculator/constants";
 import type { ConsumptionTaxType, SimulatorInput } from "@/lib/calculator/types";
 import { validateInput } from "@/lib/calculator/validation";
 import { formatYen } from "@/lib/format";
+import { decodeSharedInput, encodeSharedInput, SHARED_INPUT_STORAGE_KEY } from "@/lib/share";
 
 const STORAGE_KEY = "fork-x:simulator-input";
 
@@ -55,12 +56,22 @@ const CONSUMPTION_TAX_NOTES: Record<ConsumptionTaxType, string> = {
 };
 
 let storedInputCache: SimulatorInput | undefined;
+// 共有URLから読み込んだ条件。編集されるまでは、閲覧者自身の保存値を上書きしない
+let sharedInput: SimulatorInput | null = null;
 
 // localStorage の読み取りはSSR時にできないため、useSyncExternalStore で
 // サーバー/クライアントの初回描画は常に DEFAULT_INPUT を返し、
 // マウント後に実際の保存値へ差し替える（ハイドレーション不一致を避けるため）
 function readStoredInput(): SimulatorInput {
   if (storedInputCache) return storedInputCache;
+  sharedInput = decodeSharedInput(
+    sessionStorage.getItem(SHARED_INPUT_STORAGE_KEY) ?? "",
+    DEFAULT_INPUT
+  );
+  if (sharedInput) {
+    storedInputCache = sharedInput;
+    return sharedInput;
+  }
   const raw = localStorage.getItem(STORAGE_KEY);
   let result = DEFAULT_INPUT;
   if (raw) {
@@ -94,7 +105,8 @@ export default function SimulatorForm() {
 
   useEffect(() => {
     // 初回描画の時点では保存値をまだ読み込んでいないため、ここで保存すると保存値を初期値で上書きしてしまう
-    if (input === DEFAULT_INPUT) return;
+    if (input === DEFAULT_INPUT || input === sharedInput) return;
+    sessionStorage.removeItem(SHARED_INPUT_STORAGE_KEY);
     storedInputCache = input;
     localStorage.setItem(STORAGE_KEY, JSON.stringify(input));
   }, [input]);
@@ -106,6 +118,7 @@ export default function SimulatorForm() {
   const errors = validateInput(input);
   const hasErrors = Object.keys(errors).length > 0;
   const result = hasErrors ? null : simulate(input);
+  const resultRef = useRef<HTMLDivElement>(null);
 
   return (
     <div className="flex w-full max-w-6xl flex-col gap-6">
@@ -113,11 +126,14 @@ export default function SimulatorForm() {
         <section
           className={`flex h-full flex-col justify-between gap-5 ${CARD_CLASS_NAME} p-6`}
         >
-          <div className="flex justify-end">
+          <div className="flex items-center justify-between gap-4">
+            <p className="text-xs font-medium text-accent-700 dark:text-accent-400">
+              {input === sharedInput && "共有された条件を表示しています"}
+            </p>
             <button
               type="button"
               onClick={resetInput}
-              className="text-xs font-medium text-zinc-500 hover:text-accent-600 dark:text-zinc-400 dark:hover:text-accent-400"
+              className="whitespace-nowrap text-xs font-medium text-zinc-500 hover:text-accent-600 dark:text-zinc-400 dark:hover:text-accent-400"
             >
               入力を初期値にリセット
             </button>
@@ -288,7 +304,7 @@ export default function SimulatorForm() {
           </div>
         </section>
 
-        <div className="flex h-full flex-col gap-6">
+        <div ref={resultRef} className="flex h-full scroll-mt-20 flex-col gap-6">
           {result ? (
             <>
               <section className={`${CARD_CLASS_NAME} p-6 text-center`}>
@@ -300,6 +316,7 @@ export default function SimulatorForm() {
                   revenue={result.breakEvenRevenue}
                   workingMonths={input.workingMonths}
                 />
+                <ShareButton input={input} />
               </section>
 
               <section className="grid flex-1 grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
@@ -347,6 +364,11 @@ export default function SimulatorForm() {
           )}
         </div>
       </div>
+
+      <MobileResultBar
+        resultRef={resultRef}
+        diff={result && result.freelance.takeHomePay - result.employee.takeHomePay}
+      />
 
       <AdmaxAd />
 
@@ -502,6 +524,88 @@ function DiffSummary({
       </strong>{" "}
       多い
     </p>
+  );
+}
+
+function ShareButton({ input }: { input: SimulatorInput }) {
+  const [copiedInput, setCopiedInput] = useState<SimulatorInput | null>(null);
+
+  const copyUrl = async () => {
+    const url = `${location.origin}/#${encodeSharedInput(input)}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedInput(input);
+    } catch {
+      window.prompt("このURLをコピーしてください", url);
+    }
+  };
+
+  return (
+    <div className="mt-4 flex flex-col items-center gap-1.5">
+      <button
+        type="button"
+        onClick={copyUrl}
+        className="rounded-full border border-black/[.08] px-4 py-1.5 text-sm font-semibold text-zinc-600 transition-colors hover:bg-black/[.04] dark:border-white/[.145] dark:text-zinc-400 dark:hover:bg-white/[.06]"
+      >
+        <span aria-live="polite">
+          {copiedInput === input ? "URLをコピーしました" : "この条件のURLをコピー"}
+        </span>
+      </button>
+      <p className="text-xs text-zinc-500 dark:text-zinc-400">
+        URLには、年収や年齢などの入力内容が含まれます
+      </p>
+    </div>
+  );
+}
+
+/** 結果が画面より下にある間だけ、差額を画面の下に固定して表示する（1列表示になる幅のみ） */
+function MobileResultBar({
+  resultRef,
+  diff,
+}: {
+  resultRef: React.RefObject<HTMLDivElement | null>;
+  /** フリーランスと正社員の手取りの差額。入力エラーで計算できないときは null */
+  diff: number | null;
+}) {
+  const [isResultBelow, setIsResultBelow] = useState(false);
+
+  useEffect(() => {
+    if (!resultRef.current) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => setIsResultBelow(!entry.isIntersecting && entry.boundingClientRect.top > 0),
+      { rootMargin: "0px 0px -80px 0px" }
+    );
+    observer.observe(resultRef.current);
+    return () => observer.disconnect();
+  }, [resultRef]);
+
+  if (!isResultBelow) return null;
+
+  return (
+    <button
+      type="button"
+      onClick={() => resultRef.current?.scrollIntoView({ behavior: "smooth" })}
+      className="fixed inset-x-0 bottom-0 z-10 flex items-center justify-between gap-3 border-t border-accent-100 bg-white/95 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] text-left backdrop-blur dark:border-accent-900/60 dark:bg-zinc-900/95 lg:hidden"
+    >
+      <span className="text-sm font-medium text-zinc-600 dark:text-zinc-300">
+        {diff === null ? (
+          "入力内容にエラーがあります"
+        ) : diff === 0 ? (
+          "手取りは同額です"
+        ) : (
+          <>
+            {diff > 0 ? "フリーランス" : "正社員"}が{" "}
+            <strong className="whitespace-nowrap text-lg font-extrabold tabular-nums text-accent-600 dark:text-accent-400">
+              {formatYen(Math.abs(diff))}
+            </strong>{" "}
+            多い
+          </>
+        )}
+      </span>
+      <span className="whitespace-nowrap text-xs font-semibold text-accent-700 dark:text-accent-400">
+        結果を見る ↓
+      </span>
+    </button>
   );
 }
 

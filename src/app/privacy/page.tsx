@@ -26,6 +26,10 @@ export default function PrivacyPage() {
               本サービスの計算機能に入力した年収・扶養人数などの内容は、お使いのブラウザの
               localStorageにのみ保存され、運営者を含む第三者のサーバーに送信・収集されることはありません。
             </p>
+            <p className="text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
+              「この条件のURLをコピー」で作成したURLには、年収・年齢などの入力内容が含まれます。URLを受け取った人は内容を見られるため、共有先にご注意ください。
+              URLを開くと、入力内容はブラウザのsessionStorageに移され、本サービスのサーバーには送信されません。
+            </p>
           </section>
 
           <section className="flex flex-col gap-2">
