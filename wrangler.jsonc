@@ -2,6 +2,7 @@
   "name": "fork-x",
   "compatibility_date": "2026-07-18",
   "assets": {
-    "directory": "out"
+    "directory": "out",
+    "not_found_handling": "404-page"
   }
 }
