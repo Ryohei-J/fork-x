@@ -26,6 +26,7 @@
 ## 品質・運用
 
 - [x] 計算ロジック（`src/lib/calculator/`）のユニットテストを追加する（Vitest、`pnpm test`）
+- [x] プルリクエストと`main`へのpushで、テストとlintを自動実行する（GitHub Actions、`.github/workflows/ci.yml`）
 - [x] Cloudflare Workersへのデプロイ設定（GitHub連携済み、`main`へのpushで自動デプロイ。本番: https://forkx.dev。VercelからのCloudflare移行は[MIGRATION_CLOUDFLARE.md](MIGRATION_CLOUDFLARE.md)参照）
 - [ ] 制度改正時に `constants.ts` を更新する運用（年度更新のたびに数値を見直す。現在は2026年分。2027年分では青色申告特別控除の最大75万円への見直しと、9月からの厚生年金の標準報酬月額上限68万円への引き上げを反映する）
 - [x] 低所得者向けの住民税非課税措置を反映する（合計所得金額が非課税限度額（全国共通の概算式、単身45万円+扶養1人あたり35万円等）以下なら均等割・所得割とも非課税にする。`calcResidentTax`）
