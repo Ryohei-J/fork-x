@@ -116,3 +116,9 @@ export const NATIONAL_HEALTH_INSURANCE_REDUCTION_20_PER_PERSON = 570_000; // 57�
 // 国民年金保険料（定額、本人分のみ）
 export const NATIONAL_PENSION_MONTHLY = 17_920;
 export const NATIONAL_PENSION_ANNUAL = NATIONAL_PENSION_MONTHLY * 12;
+
+// 正社員の待遇を月額報酬に換算するときの前提
+export const WORKING_DAYS_PER_YEAR = 240; // 月20日 × 12か月
+export const DEFAULT_PAID_LEAVE_DAYS = 20; // 勤続6年6か月以上の法定の付与日数
+export const EMPLOYEE_PENSION_BENEFIT_RATE = 5.481 / 1000; // 老齢厚生年金（報酬比例部分）の給付乗率
+export const PENSION_RECEIVING_YEARS = 20; // 65歳からの受給年数。令和7年簡易生命表の65歳の平均余命（男19.68年、女24.52年）を参考にした概算

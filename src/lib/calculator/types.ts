@@ -26,6 +26,12 @@ export interface SimulatorInput {
   age: number;
   /** フリーランスの消費税の扱い */
   consumptionTaxType: ConsumptionTaxType;
+  /** 正社員が1年に取る有給休暇の日数 */
+  paidLeaveDays: number;
+  /** 正社員の退職金・企業年金として会社が1年に積み立てる額（円） */
+  retirementContribution: number;
+  /** 正社員が受ける、額面に含まれない福利厚生の年額（円） */
+  otherBenefits: number;
 }
 
 /** フリーランスの手取りを決める、報酬以外の条件 */
@@ -80,4 +86,18 @@ export interface SimulationResult {
   freelance: FreelanceBreakdown;
   /** 正社員と同じ手取りになるフリーランスの年間報酬（円、1万円単位）。求められない場合は null */
   breakEvenRevenue: number | null;
+  /** 正社員の待遇まで含めて同じ条件になる月額報酬。求められない場合は null */
+  benefitAdjustedRate: BenefitAdjustedRate | null;
+}
+
+/** 正社員の待遇まで含めて同じ条件になる、フリーランスの月額報酬とその内訳（円） */
+export interface BenefitAdjustedRate {
+  /** 手取りを揃えるだけの月額 */
+  base: number;
+  /** 待遇ごとに上乗せが必要な月額 */
+  additions: Record<"paidLeave" | "pension" | "retirement" | "other", number>;
+  /** 待遇をすべて含めた月額 */
+  total: number;
+  /** 正社員として1年働くと増える、老齢厚生年金の年額 */
+  pensionIncreasePerYear: number;
 }

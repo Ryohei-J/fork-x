@@ -14,6 +14,9 @@ const VALID_INPUT: SimulatorInput = {
   taxFilingType: "blue",
   age: 30,
   consumptionTaxType: "exempt",
+  paidLeaveDays: 20,
+  retirementContribution: 0,
+  otherBenefits: 0,
 };
 
 describe("validateInput", () => {
@@ -64,4 +67,23 @@ describe("validateInput", () => {
       ).toBeDefined();
     }
   });
+
+  it("有給休暇の日数は0〜40だけを受け付ける", () => {
+    for (const paidLeaveDays of [0, 12.5, 40]) {
+      expect(validateInput({ ...VALID_INPUT, paidLeaveDays })).toEqual({});
+    }
+    for (const paidLeaveDays of [-1, 41, NaN]) {
+      expect(validateInput({ ...VALID_INPUT, paidLeaveDays }).paidLeaveDays).toBeDefined();
+    }
+  });
+
+  it.each(["retirementContribution", "otherBenefits"] as const)(
+    "%s は0以上の数値だけを受け付ける",
+    (key) => {
+      expect(validateInput({ ...VALID_INPUT, [key]: 200_000 })).toEqual({});
+      for (const value of [-1, NaN, 1e12]) {
+        expect(validateInput({ ...VALID_INPUT, [key]: value })[key]).toBeDefined();
+      }
+    }
+  );
 });

@@ -1,3 +1,4 @@
+import { calcBenefitAdjustedRate } from "./benefits";
 import { calcBreakEvenRevenue } from "./breakEven";
 import { calcEmployeeTakeHome } from "./employee";
 import { calcFreelanceTakeHome } from "./freelance";
@@ -38,5 +39,6 @@ export function simulate(input: SimulatorInput): SimulationResult {
     employee,
     freelance: calcFreelanceTakeHome(freelanceAnnual, input),
     breakEvenRevenue: calcBreakEvenRevenue(employee.takeHomePay, input),
+    benefitAdjustedRate: calcBenefitAdjustedRate(employee, input),
   };
 }

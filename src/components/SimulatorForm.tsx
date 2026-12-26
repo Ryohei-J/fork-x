@@ -3,8 +3,17 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import AdmaxAd from "@/components/AdmaxAd";
 import { convertAmount, simulate } from "@/lib/calculator";
-import { DEFAULT_FREELANCE_EXPENSE_RATE } from "@/lib/calculator/constants";
-import type { ConsumptionTaxType, SimulatorInput } from "@/lib/calculator/types";
+import {
+  DEFAULT_FREELANCE_EXPENSE_RATE,
+  DEFAULT_PAID_LEAVE_DAYS,
+  PENSION_RECEIVING_YEARS,
+} from "@/lib/calculator/constants";
+import type {
+  BenefitAdjustedRate,
+  ConsumptionTaxType,
+  SimulationResult,
+  SimulatorInput,
+} from "@/lib/calculator/types";
 import { validateInput } from "@/lib/calculator/validation";
 import { formatYen } from "@/lib/format";
 import { decodeSharedInput, encodeSharedInput, SHARED_INPUT_STORAGE_KEY } from "@/lib/share";
@@ -35,6 +44,9 @@ const DEFAULT_INPUT: SimulatorInput = {
   taxFilingType: "blue",
   age: 30,
   consumptionTaxType: "exempt",
+  paidLeaveDays: DEFAULT_PAID_LEAVE_DAYS,
+  retirementContribution: 0,
+  otherBenefits: 0,
 };
 
 const TAX_FILING_LABELS = {
@@ -399,6 +411,89 @@ export default function SimulatorForm() {
         diff={result && result.freelance.takeHomePay - result.employee.takeHomePay}
       />
 
+      <section className={`grid grid-cols-1 gap-6 ${CARD_CLASS_NAME} p-6 lg:grid-cols-2 lg:gap-14`}>
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-1">
+            <h2 className="text-lg font-extrabold tracking-tight text-zinc-900 dark:text-zinc-100">
+              正社員の待遇まで含めて比べる
+            </h2>
+            <p className="text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
+              有給休暇や退職金は手取りに表れません。今の会社の条件を入れると、同じ条件に必要な月額報酬が分かります。
+            </p>
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <label htmlFor="paidLeaveDays" className={FIELD_LABEL_CLASS_NAME}>
+              1年に取る有給休暇
+            </label>
+            <div className="flex items-center gap-1.5">
+              <NumberInput
+                id="paidLeaveDays"
+                max={40}
+                step="any"
+                value={input.paidLeaveDays}
+                onChange={(paidLeaveDays) => setInput((prev) => ({ ...prev, paidLeaveDays }))}
+                className={INPUT_CLASS_NAME}
+              />
+              <span className="whitespace-nowrap text-sm text-zinc-500">日／年</span>
+            </div>
+            <FieldError message={errors.paidLeaveDays} />
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <label htmlFor="retirementContribution" className={FIELD_LABEL_CLASS_NAME}>
+              退職金・企業年金の積み立て
+            </label>
+            <div className="flex items-center gap-1.5">
+              <NumberInput
+                id="retirementContribution"
+                step="any"
+                value={input.retirementContribution / 10_000}
+                onChange={(value) =>
+                  setInput((prev) => ({ ...prev, retirementContribution: value * 10_000 }))
+                }
+                className={INPUT_CLASS_NAME}
+              />
+              <span className="whitespace-nowrap text-sm text-zinc-500">万円／年</span>
+            </div>
+            <p className="text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
+              企業型DCなら会社の掛金の年額、退職金なら見込み額を勤続年数で割った額が目安です
+            </p>
+            <FieldError message={errors.retirementContribution} />
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <label htmlFor="otherBenefits" className={FIELD_LABEL_CLASS_NAME}>
+              その他の福利厚生
+            </label>
+            <div className="flex items-center gap-1.5">
+              <NumberInput
+                id="otherBenefits"
+                step="any"
+                value={input.otherBenefits / 10_000}
+                onChange={(value) =>
+                  setInput((prev) => ({ ...prev, otherBenefits: value * 10_000 }))
+                }
+                className={INPUT_CLASS_NAME}
+              />
+              <span className="whitespace-nowrap text-sm text-zinc-500">万円／年</span>
+            </div>
+            <p className="text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
+              書籍代の補助や健康診断など、年収（額面）に含まれないものの合計
+            </p>
+            <FieldError message={errors.otherBenefits} />
+          </div>
+        </div>
+
+        {result ? (
+          <BenefitRateSummary result={result} workingMonths={input.workingMonths} />
+        ) : (
+          <p className="text-sm text-rose-700 dark:text-rose-300">
+            入力内容にエラーがあるため計算できません。
+          </p>
+        )}
+      </section>
+
       <AdmaxAd />
 
       <details className={`group w-full ${CARD_CLASS_NAME} p-6`}>
@@ -429,6 +524,9 @@ export default function SimulatorForm() {
           <li>
             ・フリーランスの消費税: {CONSUMPTION_TAX_LABELS[input.consumptionTaxType]}
             （入力で変更可能）。報酬は税込みの受取額として扱い、納める消費税は経費として所得から差し引きます。実際の仕入れや経費から計算する本則課税には対応していません
+          </li>
+          <li>
+            ・「正社員の待遇まで含めて比べる」では、有給休暇は年240日の稼働日のうち休む日数として、厚生年金は1年の加入で増える年金額の{PENSION_RECEIVING_YEARS}年分として換算しています。年金額の将来の改定や、退職金・年金にかかる税金は考慮していません
           </li>
           <li>・個人事業税は未算入</li>
           <li>・介護保険料は40〜64歳のみ加算（年齢による他の控除の違いは未対応）</li>
@@ -671,6 +769,82 @@ function BreakEvenSummary({
           </span>
         </p>
       )}
+    </div>
+  );
+}
+
+const BENEFIT_LABELS: Record<keyof BenefitAdjustedRate["additions"], string> = {
+  paidLeave: "有給休暇",
+  pension: "将来の厚生年金",
+  retirement: "退職金・企業年金",
+  other: "その他の福利厚生",
+};
+
+function formatManYen(amount: number): string {
+  const value = amount / 10_000;
+  return `${value.toLocaleString("ja-JP", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}万円`;
+}
+
+function BenefitRateSummary({
+  result: { employee, freelance, benefitAdjustedRate: rate },
+  workingMonths,
+}: {
+  result: SimulationResult;
+  workingMonths: number;
+}) {
+  if (rate === null) {
+    return (
+      <p className="text-sm text-zinc-500 dark:text-zinc-400">
+        この条件では計算できません。正社員の年収、必要経費率、固定費のいずれかを下げてください。
+      </p>
+    );
+  }
+
+  const gap = rate.total - freelance.grossIncome / workingMonths;
+  const benefits = (Object.keys(BENEFIT_LABELS) as (keyof typeof BENEFIT_LABELS)[]).filter(
+    (key) => rate.additions[key] > 0
+  );
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-1">
+        <h3 className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">
+          同じ条件に必要な月額報酬<span className="whitespace-nowrap">（税込み）</span>
+        </h3>
+        <p className="text-sm font-medium text-zinc-500 dark:text-zinc-400">
+          <strong className="whitespace-nowrap text-3xl font-extrabold tracking-tight tabular-nums text-accent-600 dark:text-accent-400">
+            {formatManYen(rate.total)}
+          </strong>
+          {employee.grossIncome > 0 && (
+            <span className="ml-2 whitespace-nowrap">
+              12か月分で年収の{((rate.total * 12) / employee.grossIncome).toFixed(2)}倍
+            </span>
+          )}
+        </p>
+      </div>
+
+      <dl className="flex flex-col gap-1.5 text-sm">
+        <div className="flex justify-between gap-4">
+          <dt className="text-zinc-500 dark:text-zinc-400">手取りを揃える月額</dt>
+          <dd className="font-semibold tabular-nums">{formatManYen(rate.base)}</dd>
+        </div>
+        {benefits.map((key) => (
+          <div key={key} className="flex justify-between gap-4">
+            <dt className="text-zinc-500 dark:text-zinc-400">{BENEFIT_LABELS[key]}</dt>
+            <dd className="font-semibold tabular-nums">+{formatManYen(rate.additions[key])}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <p className="border-t border-accent-100 pt-4 text-sm leading-relaxed text-zinc-600 dark:border-accent-900/60 dark:text-zinc-400">
+        {gap > 0
+          ? `入力中のフリーランスの報酬では、月額があと${formatManYen(gap)}足りません。`
+          : "入力中のフリーランスの報酬は、この金額以上です。"}
+      </p>
+      <p className="text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
+        厚生年金は、正社員として1年働くと増える年金額（年{formatManYen(rate.pensionIncreasePerYear)}）を
+        {PENSION_RECEIVING_YEARS}年間受け取る前提です。傷病手当金や雇用保険、案件が途切れるリスクは含みません。
+      </p>
     </div>
   );
 }
