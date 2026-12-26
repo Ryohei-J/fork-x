@@ -300,6 +300,9 @@ export default function SimulatorForm() {
           <span className="text-zinc-400 transition-transform group-open:rotate-180">▾</span>
         </summary>
         <ul className="mt-4 grid grid-cols-1 gap-2 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400 sm:grid-cols-2">
+          <li>
+            ・2026年分（令和8年分）の制度による概算。健康保険料・国民健康保険料には、2026年度に始まった子ども・子育て支援金を含みます
+          </li>
           <li>・フリーランスの必要経費率: {formatInputNumber(input.expenseRate * 100)}%（入力で変更可能）</li>
           <li>
             ・フリーランスの確定申告方式:{" "}

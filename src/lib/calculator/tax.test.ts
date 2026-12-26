@@ -59,22 +59,47 @@ describe("calcResidentTax", () => {
 });
 
 describe("calcPersonalDeductions", () => {
-  it("扶養なしなら基礎控除のみ（所得税48万円、住民税43万円）", () => {
-    expect(calcPersonalDeductions(0)).toEqual({ incomeTax: 480_000, residentTax: 430_000 });
+  it.each([
+    [4_890_000, 1_040_000],
+    [4_890_001, 670_000],
+    [6_550_000, 670_000],
+    [6_550_001, 620_000],
+    [23_500_000, 620_000],
+    [23_500_001, 480_000],
+    [24_000_001, 320_000],
+    [24_500_001, 160_000],
+    [25_000_001, 0],
+  ])("合計所得金額%i円の所得税の基礎控除は%i円", (totalIncome, expected) => {
+    expect(calcPersonalDeductions(0, totalIncome).incomeTax).toBe(expected);
+  });
+
+  it("住民税の基礎控除は43万円", () => {
+    expect(calcPersonalDeductions(0, 4_000_000).residentTax).toBe(430_000);
   });
 
   it("扶養1人につき所得税38万円、住民税33万円を加算する", () => {
-    expect(calcPersonalDeductions(2)).toEqual({ incomeTax: 1_240_000, residentTax: 1_090_000 });
+    expect(calcPersonalDeductions(2, 4_000_000)).toEqual({
+      incomeTax: 1_800_000,
+      residentTax: 1_090_000,
+    });
   });
 
   it("負の人数は0人として扱う", () => {
-    expect(calcPersonalDeductions(-1)).toEqual({ incomeTax: 480_000, residentTax: 430_000 });
+    expect(calcPersonalDeductions(-1, 4_000_000)).toEqual({
+      incomeTax: 1_040_000,
+      residentTax: 430_000,
+    });
   });
 });
 
 describe("calcSalaryDeduction", () => {
-  it("162.5万円以下は一律55万円", () => {
-    expect(calcSalaryDeduction(1_000_000)).toBe(550_000);
+  it("220万円以下は一律74万円", () => {
+    expect(calcSalaryDeduction(1_000_000)).toBe(740_000);
+    expect(calcSalaryDeduction(2_200_000)).toBe(740_000);
+  });
+
+  it("220万円超360万円以下は収入×30%+8万円", () => {
+    expect(calcSalaryDeduction(3_000_000)).toBe(980_000);
   });
 
   it("360万円超660万円以下は収入×20%+44万円", () => {

@@ -2,6 +2,7 @@ import {
   ANNUAL_BONUS_MONTHS,
   BONUS_PAYMENTS_PER_YEAR,
   EMPLOYEE_CARE_INSURANCE_RATE,
+  EMPLOYEE_CHILD_SUPPORT_RATE,
   EMPLOYEE_HEALTH_INSURANCE_BONUS_ANNUAL_CAP,
   EMPLOYEE_HEALTH_INSURANCE_MONTHLY_CAP,
   EMPLOYEE_HEALTH_INSURANCE_RATE,
@@ -55,7 +56,9 @@ export function calcEmployeeTakeHome(
   age: number
 ): EmployeeBreakdown {
   const healthInsuranceBase = calcHealthInsuranceBase(annualIncome);
-  const healthInsurance = Math.round(healthInsuranceBase * EMPLOYEE_HEALTH_INSURANCE_RATE);
+  const healthInsurance = Math.round(
+    healthInsuranceBase * (EMPLOYEE_HEALTH_INSURANCE_RATE + EMPLOYEE_CHILD_SUPPORT_RATE)
+  );
   const careInsurance = isCareInsuranceEligible(age)
     ? Math.round(healthInsuranceBase * EMPLOYEE_CARE_INSURANCE_RATE)
     : 0;
@@ -65,7 +68,7 @@ export function calcEmployeeTakeHome(
 
   const salaryIncome = Math.max(0, annualIncome - calcSalaryDeduction(annualIncome));
   const incomeAfterInsurance = salaryIncome - socialInsurance;
-  const deductions = calcPersonalDeductions(dependents);
+  const deductions = calcPersonalDeductions(dependents, salaryIncome);
 
   const incomeTax = calcIncomeTax(incomeAfterInsurance - deductions.incomeTax);
   const residentTax = calcResidentTax(

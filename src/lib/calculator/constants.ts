@@ -1,6 +1,6 @@
 /**
  * 概算計算用の税率・保険料率の定数。
- * 2024年分（令和6年度）の制度をベースにした概算値。
+ * 2026年分（令和8年分）の所得税・令和9年度の住民税・令和8年度の社会保険料をベースにした概算値。
  * 制度改正があった場合はこのファイルの値を更新する。
  */
 
@@ -31,15 +31,23 @@ export const RESIDENT_TAX_EXEMPTION_PER_CAPITA_DEPENDENT_BONUS = 210_000;
 export const RESIDENT_TAX_EXEMPTION_INCOME_DEPENDENT_BONUS = 420_000;
 
 // 所得控除（所得税と住民税で控除額が異なる）
-export const INCOME_TAX_BASIC_DEDUCTION = 480_000; // 基礎控除（合計所得2,400万円以下）
+// 所得税の基礎控除（合計所得金額に応じた額。655万円以下の上乗せは令和8・9年分の特例）
+export const INCOME_TAX_BASIC_DEDUCTION_BRACKETS = [
+  { max: 4_890_000, deduction: 1_040_000 },
+  { max: 6_550_000, deduction: 670_000 },
+  { max: 23_500_000, deduction: 620_000 },
+  { max: 24_000_000, deduction: 480_000 },
+  { max: 24_500_000, deduction: 320_000 },
+  { max: 25_000_000, deduction: 160_000 },
+  { max: Infinity, deduction: 0 },
+] as const;
 export const INCOME_TAX_DEPENDENT_DEDUCTION_PER_PERSON = 380_000; // 扶養控除（一般の控除対象扶養親族、簡略化して一律）
 export const RESIDENT_TAX_BASIC_DEDUCTION = 430_000; // 基礎控除（合計所得2,400万円以下）
 export const RESIDENT_TAX_DEPENDENT_DEDUCTION_PER_PERSON = 330_000; // 扶養控除（一般の控除対象扶養親族、簡略化して一律）
 
-// 給与所得控除の速算表
+// 給与所得控除の速算表（最低額74万円のうち5万円は令和8・9年分の特例）
 export const SALARY_DEDUCTION_BRACKETS = [
-  { max: 1_625_000, calc: () => 550_000 },
-  { max: 1_800_000, calc: (income: number) => income * 0.4 - 100_000 },
+  { max: 2_200_000, calc: () => 740_000 },
   { max: 3_600_000, calc: (income: number) => income * 0.3 + 80_000 },
   { max: 6_600_000, calc: (income: number) => income * 0.2 + 440_000 },
   { max: 8_500_000, calc: (income: number) => income * 0.1 + 1_100_000 },
@@ -47,9 +55,10 @@ export const SALARY_DEDUCTION_BRACKETS = [
 ] as const;
 
 // 正社員の社会保険料率（本人負担分、概算）
-export const EMPLOYEE_HEALTH_INSURANCE_RATE = 0.05; // 協会けんぽ全国平均を折半した概算
+export const EMPLOYEE_HEALTH_INSURANCE_RATE = 0.0495; // 協会けんぽ全国平均（9.9%）の折半分
+export const EMPLOYEE_CHILD_SUPPORT_RATE = 0.00115; // 子ども・子育て支援金（0.23%）の折半分。健康保険料に上乗せされる
 export const EMPLOYEE_PENSION_RATE = 0.0915; // 厚生年金（18.3%の折半分）
-export const EMPLOYMENT_INSURANCE_RATE = 0.006; // 雇用保険（一般の事業、労働者負担分）。月給・賞与を区別せず総額に一律で課される
+export const EMPLOYMENT_INSURANCE_RATE = 0.005; // 雇用保険（一般の事業、労働者負担分）。月給・賞与を区別せず総額に一律で課される
 
 // 年収を「月給」と「賞与」に分解する際の仮定。
 // 賞与を年4ヶ月分・年2回（夏季・冬季）支給と仮定する一般的なモデルケースを採用（月給12ヶ月+賞与4ヶ月=16ヶ月分で年収を割る）。
@@ -66,7 +75,7 @@ export const EMPLOYEE_PENSION_BONUS_PAYMENT_CAP = 1_500_000; // 標準賞与額�
 // 介護保険料（40〜64歳が対象、本人負担分、概算）
 export const CARE_INSURANCE_MIN_AGE = 40;
 export const CARE_INSURANCE_MAX_AGE = 64;
-export const EMPLOYEE_CARE_INSURANCE_RATE = 0.0091; // 協会けんぽ全国平均を折半した概算
+export const EMPLOYEE_CARE_INSURANCE_RATE = 0.0081; // 協会けんぽ（全国一律1.62%）の折半分
 export const NATIONAL_HEALTH_INSURANCE_CARE_INCOME_RATE = 0.02; // 介護分の所得割（概算）
 export const NATIONAL_HEALTH_INSURANCE_CARE_PER_CAPITA = 16_000; // 介護分の均等割（概算）
 
@@ -78,17 +87,21 @@ export const BLUE_RETURN_DEDUCTION = 650_000;
 export const WHITE_RETURN_DEDUCTION = 0;
 
 // 国民健康保険料（全国平均レートによる概算。自治体ごとの差は反映しない）
-export const NATIONAL_HEALTH_INSURANCE_INCOME_RATE = 0.09; // 所得割
-export const NATIONAL_HEALTH_INSURANCE_PER_CAPITA = 45_000; // 均等割（1人あたり）
+export const NATIONAL_HEALTH_INSURANCE_INCOME_RATE = 0.09; // 医療分+支援金分の所得割
+export const NATIONAL_HEALTH_INSURANCE_PER_CAPITA = 45_000; // 医療分+支援金分の均等割（1人あたり）
+// 子ども分（子ども・子育て支援納付金分）。令和8年度の大都市の料率（所得割0.26〜0.34%、均等割1,800円前後）を参考にした概算
+export const NATIONAL_HEALTH_INSURANCE_CHILD_INCOME_RATE = 0.003;
+export const NATIONAL_HEALTH_INSURANCE_CHILD_PER_CAPITA = 1_800;
 export const NATIONAL_HEALTH_INSURANCE_BASIC_DEDUCTION = 430_000; // 所得割算定時の基礎控除相当額
-export const NATIONAL_HEALTH_INSURANCE_MEDICAL_CAP = 890_000; // 賦課限度額（令和6年度、医療分65万円+支援金分24万円）
-export const NATIONAL_HEALTH_INSURANCE_CARE_CAP = 170_000; // 賦課限度額（令和6年度、介護分）
+export const NATIONAL_HEALTH_INSURANCE_MEDICAL_CAP = 930_000; // 賦課限度額（医療分67万円+支援金分26万円）
+export const NATIONAL_HEALTH_INSURANCE_CARE_CAP = 170_000; // 賦課限度額（介護分）
+export const NATIONAL_HEALTH_INSURANCE_CHILD_CAP = 30_000; // 賦課限度額（子ども分）
 
 // 国民健康保険料・均等割の軽減判定（全国共通の基準額。7割/5割/2割軽減）
 export const NATIONAL_HEALTH_INSURANCE_REDUCTION_BASE = 430_000; // 43万円
-export const NATIONAL_HEALTH_INSURANCE_REDUCTION_50_PER_PERSON = 295_000; // 29.5万円×世帯人数
-export const NATIONAL_HEALTH_INSURANCE_REDUCTION_20_PER_PERSON = 545_000; // 54.5万円×世帯人数
+export const NATIONAL_HEALTH_INSURANCE_REDUCTION_50_PER_PERSON = 310_000; // 31万円×世帯人数
+export const NATIONAL_HEALTH_INSURANCE_REDUCTION_20_PER_PERSON = 570_000; // 57万円×世帯人数
 
 // 国民年金保険料（定額、本人分のみ）
-export const NATIONAL_PENSION_MONTHLY = 16_980;
+export const NATIONAL_PENSION_MONTHLY = 17_920;
 export const NATIONAL_PENSION_ANNUAL = NATIONAL_PENSION_MONTHLY * 12;
