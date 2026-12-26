@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  calcBasicDeduction,
-  calcDependentDeduction,
   calcIncomeTax,
+  calcPersonalDeductions,
   calcResidentTax,
   calcSalaryDeduction,
 } from "./tax";
@@ -59,23 +58,17 @@ describe("calcResidentTax", () => {
   });
 });
 
-describe("calcBasicDeduction", () => {
-  it("基礎控除は48万円固定", () => {
-    expect(calcBasicDeduction()).toBe(480_000);
-  });
-});
-
-describe("calcDependentDeduction", () => {
-  it("扶養人数0人なら控除0円", () => {
-    expect(calcDependentDeduction(0)).toBe(0);
+describe("calcPersonalDeductions", () => {
+  it("扶養なしなら基礎控除のみ（所得税48万円、住民税43万円）", () => {
+    expect(calcPersonalDeductions(0)).toEqual({ incomeTax: 480_000, residentTax: 430_000 });
   });
 
-  it("扶養人数×38万円で計算する", () => {
-    expect(calcDependentDeduction(2)).toBe(760_000);
+  it("扶養1人につき所得税38万円、住民税33万円を加算する", () => {
+    expect(calcPersonalDeductions(2)).toEqual({ incomeTax: 1_240_000, residentTax: 1_090_000 });
   });
 
   it("負の人数は0人として扱う", () => {
-    expect(calcDependentDeduction(-1)).toBe(0);
+    expect(calcPersonalDeductions(-1)).toEqual({ incomeTax: 480_000, residentTax: 430_000 });
   });
 });
 

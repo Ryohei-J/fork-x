@@ -1,10 +1,11 @@
 import {
   BLUE_RETURN_DEDUCTION,
   NATIONAL_HEALTH_INSURANCE_BASIC_DEDUCTION,
-  NATIONAL_HEALTH_INSURANCE_CAP,
+  NATIONAL_HEALTH_INSURANCE_CARE_CAP,
   NATIONAL_HEALTH_INSURANCE_CARE_INCOME_RATE,
   NATIONAL_HEALTH_INSURANCE_CARE_PER_CAPITA,
   NATIONAL_HEALTH_INSURANCE_INCOME_RATE,
+  NATIONAL_HEALTH_INSURANCE_MEDICAL_CAP,
   NATIONAL_HEALTH_INSURANCE_PER_CAPITA,
   NATIONAL_HEALTH_INSURANCE_REDUCTION_20_PER_PERSON,
   NATIONAL_HEALTH_INSURANCE_REDUCTION_50_PER_PERSON,
@@ -13,9 +14,8 @@ import {
   WHITE_RETURN_DEDUCTION,
 } from "./constants";
 import {
-  calcBasicDeduction,
-  calcDependentDeduction,
   calcIncomeTax,
+  calcPersonalDeductions,
   calcResidentTax,
   isCareInsuranceEligible,
 } from "./tax";
@@ -48,13 +48,13 @@ function calcReductionRate(businessIncomeAfterDeductions: number, householdSize:
  * 国民健康保険料（医療分+支援金分＋介護分）を概算する。
  * 全国平均レートを使用し、自治体ごとの差は反映しない。
  * 低所得世帯向けの均等割軽減（7割・5割・2割）は全国共通の基準額で判定する。
- * 賦課限度額は医療分・介護分の合計に対して一律で適用する簡略計算。
+ * 賦課限度額は「医療分+支援金分」と「介護分」に分けて適用する。
  */
 function calcNationalHealthInsurance(
   businessIncomeAfterDeductions: number,
   dependents: number,
   careEligible: boolean
-): { total: number; care: number } {
+): { medical: number; care: number } {
   const assessmentBase = Math.max(
     0,
     businessIncomeAfterDeductions - NATIONAL_HEALTH_INSURANCE_BASIC_DEDUCTION
@@ -71,8 +71,10 @@ function calcNationalHealthInsurance(
       NATIONAL_HEALTH_INSURANCE_CARE_PER_CAPITA * householdSize * perCapitaFactor
     : 0;
 
-  const total = Math.round(Math.min(medical + care, NATIONAL_HEALTH_INSURANCE_CAP));
-  return { total, care: Math.round(care) };
+  return {
+    medical: Math.round(Math.min(medical, NATIONAL_HEALTH_INSURANCE_MEDICAL_CAP)),
+    care: Math.round(Math.min(care, NATIONAL_HEALTH_INSURANCE_CARE_CAP)),
+  };
 }
 
 /** フリーランスとして働いた場合の手取りを概算する */
@@ -88,25 +90,23 @@ export function calcFreelanceTakeHome(
   const returnDeduction = taxFilingType === "blue" ? BLUE_RETURN_DEDUCTION : WHITE_RETURN_DEDUCTION;
   const businessIncomeAfterReturn = Math.max(0, businessIncome - returnDeduction);
 
-  const { total: healthInsuranceTotal, care: careInsurance } = calcNationalHealthInsurance(
+  const { medical: nationalHealthInsurance, care: careInsurance } = calcNationalHealthInsurance(
     businessIncomeAfterReturn,
     dependents,
     isCareInsuranceEligible(age)
   );
-  const nationalHealthInsurance = healthInsuranceTotal - careInsurance;
   const nationalPension = NATIONAL_PENSION_ANNUAL;
-  const socialInsurance = healthInsuranceTotal + nationalPension;
+  const socialInsurance = nationalHealthInsurance + careInsurance + nationalPension;
 
-  const taxableIncome = Math.max(
-    0,
-    businessIncomeAfterReturn -
-      socialInsurance -
-      calcBasicDeduction() -
-      calcDependentDeduction(dependents)
+  const incomeAfterInsurance = businessIncomeAfterReturn - socialInsurance;
+  const deductions = calcPersonalDeductions(dependents);
+
+  const incomeTax = calcIncomeTax(incomeAfterInsurance - deductions.incomeTax);
+  const residentTax = calcResidentTax(
+    incomeAfterInsurance - deductions.residentTax,
+    businessIncomeAfterReturn,
+    dependents
   );
-
-  const incomeTax = calcIncomeTax(taxableIncome);
-  const residentTax = calcResidentTax(taxableIncome, businessIncomeAfterReturn, dependents);
   const takeHomePay = annualRevenue - expenses - socialInsurance - incomeTax - residentTax;
 
   return {

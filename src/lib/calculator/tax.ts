@@ -1,10 +1,12 @@
 import {
-  BASIC_DEDUCTION,
   CARE_INSURANCE_MAX_AGE,
   CARE_INSURANCE_MIN_AGE,
-  DEPENDENT_DEDUCTION_PER_PERSON,
+  INCOME_TAX_BASIC_DEDUCTION,
   INCOME_TAX_BRACKETS,
+  INCOME_TAX_DEPENDENT_DEDUCTION_PER_PERSON,
   RECONSTRUCTION_SURTAX_RATE,
+  RESIDENT_TAX_BASIC_DEDUCTION,
+  RESIDENT_TAX_DEPENDENT_DEDUCTION_PER_PERSON,
   RESIDENT_TAX_EXEMPTION_BASE_PER_PERSON,
   RESIDENT_TAX_EXEMPTION_FLAT_ADDITION,
   RESIDENT_TAX_EXEMPTION_INCOME_DEPENDENT_BONUS,
@@ -56,14 +58,16 @@ export function calcResidentTax(
   return Math.round(taxableIncome * RESIDENT_TAX_INCOME_RATE) + RESIDENT_TAX_PER_CAPITA;
 }
 
-/** 基礎控除額 */
-export function calcBasicDeduction(): number {
-  return BASIC_DEDUCTION;
-}
-
-/** 扶養控除額（扶養人数に応じて一律の控除額を合算する簡略計算） */
-export function calcDependentDeduction(dependents: number): number {
-  return Math.max(0, dependents) * DEPENDENT_DEDUCTION_PER_PERSON;
+/** 基礎控除と扶養控除の合計額を、所得税用・住民税用それぞれ計算する（扶養控除は1人あたり一律の簡略計算） */
+export function calcPersonalDeductions(dependents: number): {
+  incomeTax: number;
+  residentTax: number;
+} {
+  const d = Math.max(0, dependents);
+  return {
+    incomeTax: INCOME_TAX_BASIC_DEDUCTION + d * INCOME_TAX_DEPENDENT_DEDUCTION_PER_PERSON,
+    residentTax: RESIDENT_TAX_BASIC_DEDUCTION + d * RESIDENT_TAX_DEPENDENT_DEDUCTION_PER_PERSON,
+  };
 }
 
 /** 給与所得控除額 */

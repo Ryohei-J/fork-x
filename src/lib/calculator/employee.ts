@@ -11,9 +11,8 @@ import {
   EMPLOYMENT_INSURANCE_RATE,
 } from "./constants";
 import {
-  calcBasicDeduction,
-  calcDependentDeduction,
   calcIncomeTax,
+  calcPersonalDeductions,
   calcResidentTax,
   calcSalaryDeduction,
   isCareInsuranceEligible,
@@ -65,13 +64,15 @@ export function calcEmployeeTakeHome(
   const socialInsurance = healthInsurance + careInsurance + employeePension + employmentInsurance;
 
   const salaryIncome = Math.max(0, annualIncome - calcSalaryDeduction(annualIncome));
-  const taxableIncome = Math.max(
-    0,
-    salaryIncome - socialInsurance - calcBasicDeduction() - calcDependentDeduction(dependents)
-  );
+  const incomeAfterInsurance = salaryIncome - socialInsurance;
+  const deductions = calcPersonalDeductions(dependents);
 
-  const incomeTax = calcIncomeTax(taxableIncome);
-  const residentTax = calcResidentTax(taxableIncome, salaryIncome, dependents);
+  const incomeTax = calcIncomeTax(incomeAfterInsurance - deductions.incomeTax);
+  const residentTax = calcResidentTax(
+    incomeAfterInsurance - deductions.residentTax,
+    salaryIncome,
+    dependents
+  );
   const takeHomePay = annualIncome - socialInsurance - incomeTax - residentTax;
 
   return {
