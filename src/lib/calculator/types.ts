@@ -12,6 +12,8 @@ export interface SimulatorInput {
   freelanceAmount: number;
   /** freelanceAmount が年収か月額報酬か */
   freelanceMode: IncomeInputMode;
+  /** フリーランスの年間の稼働月数（1〜12）。月額報酬と年間報酬の換算に使用 */
+  workingMonths: number;
   /** 扶養人数 */
   dependents: number;
   /** フリーランスの必要経費率（0〜1） */

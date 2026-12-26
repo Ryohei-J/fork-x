@@ -27,6 +27,7 @@ const DEFAULT_INPUT: SimulatorInput = {
   employeeMode: "annual",
   freelanceAmount: 6_000_000,
   freelanceMode: "annual",
+  workingMonths: 12,
   dependents: 0,
   expenseRate: DEFAULT_FREELANCE_EXPENSE_RATE,
   taxFilingType: "blue",
@@ -131,7 +132,7 @@ export default function SimulatorForm() {
                   setInput((prev) => ({
                     ...prev,
                     employeeMode,
-                    employeeAmount: convertAmount(prev.employeeAmount, prev.employeeMode, employeeMode),
+                    employeeAmount: convertAmount(prev.employeeAmount, prev.employeeMode, employeeMode, 12),
                   }))
                 }
                 options={{ annual: "年収", monthly: "月給" }}
@@ -162,7 +163,13 @@ export default function SimulatorForm() {
                   setInput((prev) => ({
                     ...prev,
                     freelanceMode,
-                    freelanceAmount: convertAmount(prev.freelanceAmount, prev.freelanceMode, freelanceMode),
+                    freelanceAmount: convertAmount(
+                      prev.freelanceAmount,
+                      prev.freelanceMode,
+                      freelanceMode,
+                      // 稼働月数が入力途中（空欄など）でも、金額が0や無限大にならないようにする
+                      errors.workingMonths ? 12 : prev.workingMonths
+                    ),
                   }))
                 }
                 options={{ annual: "年間報酬", monthly: "月額報酬" }}
@@ -189,7 +196,25 @@ export default function SimulatorForm() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="flex flex-col gap-2">
+              <label htmlFor="workingMonths" className={FIELD_LABEL_CLASS_NAME}>
+                フリーランスの稼働月数
+              </label>
+              <div className="flex items-center gap-1.5">
+                <NumberInput
+                  id="workingMonths"
+                  max={12}
+                  step={1}
+                  value={input.workingMonths}
+                  onChange={(workingMonths) => setInput((prev) => ({ ...prev, workingMonths }))}
+                  className={INPUT_CLASS_NAME}
+                />
+                <span className="whitespace-nowrap text-sm text-zinc-500">か月／年</span>
+              </div>
+              <FieldError message={errors.workingMonths} />
+            </div>
+
             <div className="flex flex-col gap-2">
               <label htmlFor="expenseRate" className={FIELD_LABEL_CLASS_NAME}>
                 必要経費率
@@ -271,7 +296,10 @@ export default function SimulatorForm() {
                   employeeTakeHome={result.employee.takeHomePay}
                   freelanceTakeHome={result.freelance.takeHomePay}
                 />
-                <BreakEvenSummary revenue={result.breakEvenRevenue} />
+                <BreakEvenSummary
+                  revenue={result.breakEvenRevenue}
+                  workingMonths={input.workingMonths}
+                />
               </section>
 
               <section className="grid flex-1 grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
@@ -330,6 +358,9 @@ export default function SimulatorForm() {
         <ul className="mt-4 grid grid-cols-1 gap-2 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400 sm:grid-cols-2">
           <li>
             ・2026年分（令和8年分）の制度による概算。健康保険料・国民健康保険料には、2026年度に始まった子ども・子育て支援金を含みます
+          </li>
+          <li>
+            ・フリーランスの稼働月数: 年{input.workingMonths}か月（入力で変更可能）。月額報酬と年間報酬の換算に使います。年間報酬を入力した場合、年間の金額は変わりません
           </li>
           <li>・フリーランスの必要経費率: {formatInputNumber(input.expenseRate * 100)}%（入力で変更可能）</li>
           <li>
@@ -474,10 +505,19 @@ function DiffSummary({
   );
 }
 
-function BreakEvenSummary({ revenue }: { revenue: number | null }) {
+function BreakEvenSummary({
+  revenue,
+  workingMonths,
+}: {
+  revenue: number | null;
+  workingMonths: number;
+}) {
   return (
     <div className="mt-4 border-t border-black/[.08] pt-4 text-zinc-500 dark:border-white/[.145] dark:text-zinc-400">
-      <h2 className="text-xs font-semibold">正社員と同じ手取りになるフリーランス報酬（税込み）</h2>
+      <h2 className="text-xs font-semibold">
+        正社員と同じ手取りになるフリーランス報酬
+        <span className="whitespace-nowrap">（税込み）</span>
+      </h2>
       {revenue === null ? (
         <p className="mt-1 text-sm">この条件では計算できません。正社員の年収か必要経費率を下げてください。</p>
       ) : (
@@ -487,8 +527,11 @@ function BreakEvenSummary({ revenue }: { revenue: number | null }) {
             {(revenue / 10_000).toLocaleString("ja-JP")}万円
           </strong>{" "}
           <span className="whitespace-nowrap">
-            （月額 約{(revenue / 12 / 10_000).toLocaleString("ja-JP", { maximumFractionDigits: 1 })}
-            万円）
+            （月額 約
+            {(revenue / workingMonths / 10_000).toLocaleString("ja-JP", {
+              maximumFractionDigits: 1,
+            })}
+            万円{workingMonths < 12 && ` × ${workingMonths}か月`}）
           </span>
         </p>
       )}
