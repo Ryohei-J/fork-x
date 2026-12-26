@@ -44,6 +44,12 @@ export function validateInput(input: SimulatorInput): ValidationErrors {
     errors.expenseRate = "0〜100の範囲で入力してください";
   }
 
+  if (!Number.isFinite(input.fixedMonthlyExpense) || input.fixedMonthlyExpense < 0) {
+    errors.fixedMonthlyExpense = "0以上の数値を入力してください";
+  } else if (input.fixedMonthlyExpense > MAX_AMOUNT) {
+    errors.fixedMonthlyExpense = "金額が大きすぎます";
+  }
+
   if (
     !Number.isFinite(input.age) ||
     !Number.isInteger(input.age) ||

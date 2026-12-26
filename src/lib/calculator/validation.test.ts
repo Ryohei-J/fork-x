@@ -10,6 +10,7 @@ const VALID_INPUT: SimulatorInput = {
   workingMonths: 12,
   dependents: 0,
   expenseRate: 0.1,
+  fixedMonthlyExpense: 0,
   taxFilingType: "blue",
   age: 30,
   consumptionTaxType: "exempt",
@@ -52,6 +53,15 @@ describe("validateInput", () => {
     }
     for (const workingMonths of [0, 13, 1.5, NaN]) {
       expect(validateInput({ ...VALID_INPUT, workingMonths }).workingMonths).toBeDefined();
+    }
+  });
+
+  it("毎月の固定費は0以上の数値だけを受け付ける", () => {
+    expect(validateInput({ ...VALID_INPUT, fixedMonthlyExpense: 35_000 })).toEqual({});
+    for (const fixedMonthlyExpense of [-1, NaN, 1e12]) {
+      expect(
+        validateInput({ ...VALID_INPUT, fixedMonthlyExpense }).fixedMonthlyExpense
+      ).toBeDefined();
     }
   });
 });
