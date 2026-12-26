@@ -36,6 +36,7 @@ export interface ResultBreakdown {
 }
 
 export interface EmployeeBreakdown extends ResultBreakdown {
+  /** 健康保険料（子ども・子育て支援金を含む） */
   healthInsurance: number;
   /** 介護保険料（40〜64歳のみ発生） */
   careInsurance: number;
@@ -44,6 +45,7 @@ export interface EmployeeBreakdown extends ResultBreakdown {
 }
 
 export interface FreelanceBreakdown extends ResultBreakdown {
+  /** 国民健康保険料（医療分+支援金分+子ども分。介護分は careInsurance） */
   nationalHealthInsurance: number;
   /** 介護保険料（40〜64歳のみ発生） */
   careInsurance: number;

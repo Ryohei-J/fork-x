@@ -1,7 +1,7 @@
 import {
   CARE_INSURANCE_MAX_AGE,
   CARE_INSURANCE_MIN_AGE,
-  INCOME_TAX_BASIC_DEDUCTION,
+  INCOME_TAX_BASIC_DEDUCTION_BRACKETS,
   INCOME_TAX_BRACKETS,
   INCOME_TAX_DEPENDENT_DEDUCTION_PER_PERSON,
   RECONSTRUCTION_SURTAX_RATE,
@@ -58,14 +58,22 @@ export function calcResidentTax(
   return Math.round(taxableIncome * RESIDENT_TAX_INCOME_RATE) + RESIDENT_TAX_PER_CAPITA;
 }
 
-/** 基礎控除と扶養控除の合計額を、所得税用・住民税用それぞれ計算する（扶養控除は1人あたり一律の簡略計算） */
-export function calcPersonalDeductions(dependents: number): {
+/**
+ * 基礎控除と扶養控除の合計額を、所得税用・住民税用それぞれ計算する（扶養控除は1人あたり一律の簡略計算）。
+ * totalIncome: 合計所得金額（所得税の基礎控除額の判定用）
+ */
+export function calcPersonalDeductions(
+  dependents: number,
+  totalIncome: number
+): {
   incomeTax: number;
   residentTax: number;
 } {
   const d = Math.max(0, dependents);
+  const incomeTaxBasic =
+    INCOME_TAX_BASIC_DEDUCTION_BRACKETS.find((b) => totalIncome <= b.max)?.deduction ?? 0;
   return {
-    incomeTax: INCOME_TAX_BASIC_DEDUCTION + d * INCOME_TAX_DEPENDENT_DEDUCTION_PER_PERSON,
+    incomeTax: incomeTaxBasic + d * INCOME_TAX_DEPENDENT_DEDUCTION_PER_PERSON,
     residentTax: RESIDENT_TAX_BASIC_DEDUCTION + d * RESIDENT_TAX_DEPENDENT_DEDUCTION_PER_PERSON,
   };
 }
