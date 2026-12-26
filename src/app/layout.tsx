@@ -1,7 +1,8 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import Script from "next/script";
 import Footer from "@/components/Footer";
+import { SHARED_INPUT_CAPTURE_SCRIPT } from "@/lib/share";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
@@ -22,6 +23,19 @@ export const metadata: Metadata = {
   metadataBase: new URL("https://forkx.dev"),
   title: "正社員 vs フリーランス 手取り比較シミュレーター",
   description: "年収・月報酬から正社員とフリーランスの手取りを概算で比較するシミュレーター",
+  // 各ページの title と description は、Next.js が OGP にも引き継ぐ
+  openGraph: {
+    type: "website",
+    siteName: "正社員 vs フリーランス 手取り比較シミュレーター",
+    locale: "ja_JP",
+    url: "./",
+  },
+  twitter: { card: "summary_large_image" },
+};
+
+export const viewport: Viewport = {
+  // キーボードを開いたときに表示領域を縮め、画面下に固定した差額が隠れないようにする（Android の Chrome など）
+  interactiveWidget: "resizes-content",
 };
 
 export default function RootLayout({
@@ -37,6 +51,7 @@ export default function RootLayout({
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <head>
+        <script dangerouslySetInnerHTML={{ __html: SHARED_INPUT_CAPTURE_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         <script
           async
