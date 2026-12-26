@@ -98,9 +98,17 @@ function calcConsumptionTax(annualRevenue: number, type: ConsumptionTaxType): nu
 /** フリーランスとして働いた場合の手取りを概算する */
 export function calcFreelanceTakeHome(
   annualRevenue: number,
-  { dependents, expenseRate, taxFilingType, age, consumptionTaxType }: FreelanceConditions
+  {
+    dependents,
+    expenseRate,
+    fixedMonthlyExpense,
+    taxFilingType,
+    age,
+    consumptionTaxType,
+  }: FreelanceConditions
 ): FreelanceBreakdown {
-  const expenses = Math.round(annualRevenue * expenseRate);
+  const fixedExpenses = Math.round(fixedMonthlyExpense * 12);
+  const expenses = Math.round(annualRevenue * expenseRate) + fixedExpenses;
   const consumptionTax = calcConsumptionTax(annualRevenue, consumptionTaxType);
   const businessIncome = annualRevenue - expenses - consumptionTax;
   const returnDeduction = taxFilingType === "blue" ? BLUE_RETURN_DEDUCTION : WHITE_RETURN_DEDUCTION;
@@ -128,6 +136,7 @@ export function calcFreelanceTakeHome(
   return {
     grossIncome: annualRevenue,
     expenses,
+    fixedExpenses,
     consumptionTax,
     socialInsurance,
     nationalHealthInsurance,

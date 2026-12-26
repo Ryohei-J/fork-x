@@ -18,6 +18,8 @@ export interface SimulatorInput {
   dependents: number;
   /** フリーランスの必要経費率（0〜1） */
   expenseRate: number;
+  /** フリーランスの毎月の固定費（円）。稼働月数に関係なく12か月分を必要経費に加える */
+  fixedMonthlyExpense: number;
   /** フリーランスの確定申告方式（青色申告=65万円控除、白色申告=控除なし） */
   taxFilingType: TaxFilingType;
   /** 年齢（介護保険料の対象判定に使用） */
@@ -29,7 +31,12 @@ export interface SimulatorInput {
 /** フリーランスの手取りを決める、報酬以外の条件 */
 export type FreelanceConditions = Pick<
   SimulatorInput,
-  "dependents" | "expenseRate" | "taxFilingType" | "age" | "consumptionTaxType"
+  | "dependents"
+  | "expenseRate"
+  | "fixedMonthlyExpense"
+  | "taxFilingType"
+  | "age"
+  | "consumptionTaxType"
 >;
 
 export interface ResultBreakdown {
@@ -57,6 +64,8 @@ export interface EmployeeBreakdown extends ResultBreakdown {
 }
 
 export interface FreelanceBreakdown extends ResultBreakdown {
+  /** 必要経費（expenses）のうち、毎月の固定費の12か月分 */
+  fixedExpenses: number;
   /** 納める消費税（免税事業者は0） */
   consumptionTax: number;
   /** 国民健康保険料（医療分+支援金分+子ども分。介護分は careInsurance） */

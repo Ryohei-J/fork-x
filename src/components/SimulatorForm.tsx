@@ -31,6 +31,7 @@ const DEFAULT_INPUT: SimulatorInput = {
   workingMonths: 12,
   dependents: 0,
   expenseRate: DEFAULT_FREELANCE_EXPENSE_RATE,
+  fixedMonthlyExpense: 0,
   taxFilingType: "blue",
   age: 30,
   consumptionTaxType: "exempt",
@@ -251,6 +252,28 @@ export default function SimulatorForm() {
               <FieldError message={errors.expenseRate} />
             </div>
 
+            <div className="flex flex-col gap-2 sm:col-span-2">
+              <label htmlFor="fixedMonthlyExpense" className={FIELD_LABEL_CLASS_NAME}>
+                フリーランスの毎月の固定費
+              </label>
+              <div className="flex items-center gap-1.5">
+                <NumberInput
+                  id="fixedMonthlyExpense"
+                  step="any"
+                  value={input.fixedMonthlyExpense / 10_000}
+                  onChange={(value) =>
+                    setInput((prev) => ({ ...prev, fixedMonthlyExpense: value * 10_000 }))
+                  }
+                  className={INPUT_CLASS_NAME}
+                />
+                <span className="whitespace-nowrap text-sm text-zinc-500">万円／月</span>
+              </div>
+              <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                稼働しない月も含めて12か月分を、必要経費率の分に加えます。自宅の家賃や通信費は、仕事で使う割合の分だけ入力してください
+              </p>
+              <FieldError message={errors.fixedMonthlyExpense} />
+            </div>
+
             <div className="flex flex-col gap-2">
               <label htmlFor="dependents" className={FIELD_LABEL_CLASS_NAME}>
                 扶養人数
@@ -339,8 +362,14 @@ export default function SimulatorForm() {
                   <BreakdownRow label="報酬総額" value={result.freelance.grossIncome} />
                   <BreakdownRow
                     label={`必要経費（経費率${formatInputNumber(input.expenseRate * 100)}%）`}
-                    value={-result.freelance.expenses}
+                    value={-(result.freelance.expenses - result.freelance.fixedExpenses)}
                   />
+                  {result.freelance.fixedExpenses > 0 && (
+                    <BreakdownRow
+                      label="固定費（12か月分）"
+                      value={-result.freelance.fixedExpenses}
+                    />
+                  )}
                   {result.freelance.consumptionTax > 0 && (
                     <BreakdownRow label="消費税" value={-result.freelance.consumptionTax} />
                   )}
@@ -386,13 +415,16 @@ export default function SimulatorForm() {
           </li>
           <li>・フリーランスの必要経費率: {formatInputNumber(input.expenseRate * 100)}%（入力で変更可能）</li>
           <li>
+            ・フリーランスの毎月の固定費: {formatInputNumber(input.fixedMonthlyExpense / 10_000)}万円（入力で変更可能）。稼働月数に関係なく、12か月分を必要経費に加えます
+          </li>
+          <li>
             ・フリーランスの確定申告方式:{" "}
             {TAX_FILING_LABELS[input.taxFilingType]}
             （入力で変更可能）
           </li>
           <li>・社会保険料は全国平均レートによる概算。健康保険料率や国民健康保険料は都道府県・自治体ごとの実際の差を反映していません</li>
           <li>
-            ・「正社員と同じ手取りになるフリーランス報酬」は、入力した必要経費率・確定申告方式・消費税・扶養人数・年齢のもとで、手取りが正社員以上になる最小の報酬です（税込み、1万円単位）
+            ・「正社員と同じ手取りになるフリーランス報酬」は、入力した必要経費率・固定費・確定申告方式・消費税・扶養人数・年齢のもとで、手取りが正社員以上になる最小の報酬です（税込み、1万円単位）
           </li>
           <li>
             ・フリーランスの消費税: {CONSUMPTION_TAX_LABELS[input.consumptionTaxType]}
@@ -623,7 +655,7 @@ function BreakEvenSummary({
         <span className="whitespace-nowrap">（税込み）</span>
       </h2>
       {revenue === null ? (
-        <p className="mt-1 text-sm">この条件では計算できません。正社員の年収か必要経費率を下げてください。</p>
+        <p className="mt-1 text-sm">この条件では計算できません。正社員の年収、必要経費率、固定費のいずれかを下げてください。</p>
       ) : (
         <p className="mt-1 text-sm font-medium">
           年間{" "}

@@ -8,6 +8,7 @@ const STEP = 10_000;
 const BASE: FreelanceConditions = {
   dependents: 0,
   expenseRate: 0.1,
+  fixedMonthlyExpense: 0,
   taxFilingType: "blue",
   age: 30,
   consumptionTaxType: "exempt",
@@ -39,6 +40,8 @@ describe("calcBreakEvenRevenue", () => {
     { dependents: 3, expenseRate: 0.35, taxFilingType: "white", age: 50 },
     { expenseRate: 0.125, age: 65 },
     { consumptionTaxType: "twentyPercent" },
+    { fixedMonthlyExpense: 50_000 },
+    { fixedMonthlyExpense: 123_456, expenseRate: 0, consumptionTaxType: "simplified" },
     { consumptionTaxType: "simplified", dependents: 1, age: 45 },
   ])("控除や軽減の段差をまたいでも総当たりの結果と一致する（%o）", (overrides) => {
     const conditions = { ...BASE, ...overrides };

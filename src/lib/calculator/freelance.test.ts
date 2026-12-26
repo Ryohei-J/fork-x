@@ -5,6 +5,7 @@ import type { FreelanceConditions } from "./types";
 const BASE: FreelanceConditions = {
   dependents: 0,
   expenseRate: 0.1,
+  fixedMonthlyExpense: 0,
   taxFilingType: "blue",
   age: 30,
   consumptionTaxType: "exempt",
@@ -44,6 +45,22 @@ describe("calcFreelanceTakeHome", () => {
     const highExpense = calcFreelanceTakeHome(6_000_000, { ...BASE, expenseRate: 0.3 });
     expect(highExpense.expenses).toBe(1_800_000);
     expect(highExpense.takeHomePay).toBeLessThan(lowExpense.takeHomePay);
+  });
+
+  it("毎月の固定費は12か月分を、経費率の分に加えて差し引く", () => {
+    const fixed = calcFreelanceTakeHome(6_000_000, { ...BASE, fixedMonthlyExpense: 50_000 });
+    expect(fixed.fixedExpenses).toBe(600_000);
+    expect(fixed.expenses).toBe(1_200_000);
+    // 経費の合計が同じなら、割合で入力した場合と手取りは変わらない
+    const byRate = calcFreelanceTakeHome(6_000_000, { ...BASE, expenseRate: 0.2 });
+    expect(fixed.takeHomePay).toBe(byRate.takeHomePay);
+  });
+
+  it("固定費が報酬を上回ると、税金は0円で手取りはマイナスになる", () => {
+    const result = calcFreelanceTakeHome(0, { ...BASE, fixedMonthlyExpense: 50_000 });
+    expect(result.incomeTax).toBe(0);
+    expect(result.residentTax).toBe(0);
+    expect(result.takeHomePay).toBe(-600_000 - result.socialInsurance);
   });
 
   it("40〜64歳の国民健康保険料は、医療分+支援金分93万円・子ども分3万円と介護分17万円でそれぞれ頭打ちになる", () => {
