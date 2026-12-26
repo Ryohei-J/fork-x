@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { ARTICLES } from "@/lib/articles";
+import { UPDATES } from "@/lib/updates";
 
 export const dynamic = "force-static";
 
@@ -19,7 +20,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     },
     ...ARTICLES.map((article) => ({
       url: `${BASE_URL}/articles/${article.slug}`,
-      lastModified: article.publishedAt,
+      lastModified: article.updatedAt,
       changeFrequency: "yearly" as const,
       priority: 0.6,
     })),
@@ -27,6 +28,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
       url: `${BASE_URL}/glossary`,
       changeFrequency: "monthly",
       priority: 0.5,
+    },
+    {
+      url: `${BASE_URL}/updates`,
+      lastModified: UPDATES[0].date,
+      changeFrequency: "monthly",
+      priority: 0.3,
     },
     {
       url: `${BASE_URL}/about`,

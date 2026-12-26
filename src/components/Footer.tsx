@@ -8,6 +8,7 @@ const CONTENT_LINKS = [
 
 const SITE_LINKS = [
   { href: "/about", label: "このサイトについて" },
+  { href: "/updates", label: "更新履歴" },
   { href: "/contact", label: "お問い合わせ" },
   { href: "/privacy", label: "プライバシーポリシー" },
   { href: "/disclaimer", label: "免責事項" },

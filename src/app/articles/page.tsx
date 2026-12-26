@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ARTICLES } from "@/lib/articles";
+import { formatDate } from "@/lib/format";
 
 export const metadata: Metadata = {
   title: "お役立ち記事",
@@ -31,6 +32,9 @@ export default function ArticlesIndexPage() {
               {article.title}
             </h2>
             <p className="text-sm text-zinc-600 dark:text-zinc-400">{article.description}</p>
+            <p className="mt-1 text-xs text-zinc-500">
+              <time dateTime={article.updatedAt}>{formatDate(article.updatedAt)}</time> 更新
+            </p>
           </Link>
         ))}
       </div>
