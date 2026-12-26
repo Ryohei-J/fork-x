@@ -30,9 +30,11 @@ export const RESIDENT_TAX_EXEMPTION_FLAT_ADDITION = 100_000;
 export const RESIDENT_TAX_EXEMPTION_PER_CAPITA_DEPENDENT_BONUS = 210_000;
 export const RESIDENT_TAX_EXEMPTION_INCOME_DEPENDENT_BONUS = 420_000;
 
-// 所得控除
-export const BASIC_DEDUCTION = 480_000; // 基礎控除（合計所得2,400万円以下）
-export const DEPENDENT_DEDUCTION_PER_PERSON = 380_000; // 扶養控除（一般の控除対象扶養親族、簡略化して一律）
+// 所得控除（所得税と住民税で控除額が異なる）
+export const INCOME_TAX_BASIC_DEDUCTION = 480_000; // 基礎控除（合計所得2,400万円以下）
+export const INCOME_TAX_DEPENDENT_DEDUCTION_PER_PERSON = 380_000; // 扶養控除（一般の控除対象扶養親族、簡略化して一律）
+export const RESIDENT_TAX_BASIC_DEDUCTION = 430_000; // 基礎控除（合計所得2,400万円以下）
+export const RESIDENT_TAX_DEPENDENT_DEDUCTION_PER_PERSON = 330_000; // 扶養控除（一般の控除対象扶養親族、簡略化して一律）
 
 // 給与所得控除の速算表
 export const SALARY_DEDUCTION_BRACKETS = [
@@ -79,7 +81,8 @@ export const WHITE_RETURN_DEDUCTION = 0;
 export const NATIONAL_HEALTH_INSURANCE_INCOME_RATE = 0.09; // 所得割
 export const NATIONAL_HEALTH_INSURANCE_PER_CAPITA = 45_000; // 均等割（1人あたり）
 export const NATIONAL_HEALTH_INSURANCE_BASIC_DEDUCTION = 430_000; // 所得割算定時の基礎控除相当額
-export const NATIONAL_HEALTH_INSURANCE_CAP = 1_060_000; // 賦課限度額（令和6年度、介護分込み）
+export const NATIONAL_HEALTH_INSURANCE_MEDICAL_CAP = 890_000; // 賦課限度額（令和6年度、医療分65万円+支援金分24万円）
+export const NATIONAL_HEALTH_INSURANCE_CARE_CAP = 170_000; // 賦課限度額（令和6年度、介護分）
 
 // 国民健康保険料・均等割の軽減判定（全国共通の基準額。7割/5割/2割軽減）
 export const NATIONAL_HEALTH_INSURANCE_REDUCTION_BASE = 430_000; // 43万円

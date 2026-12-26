@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import AdmaxAd from "@/components/AdmaxAd";
-import { simulate } from "@/lib/calculator";
+import { convertAmount, simulate } from "@/lib/calculator";
 import { DEFAULT_FREELANCE_EXPENSE_RATE } from "@/lib/calculator/constants";
 import type { IncomeInputMode, SimulatorInput, TaxFilingType } from "@/lib/calculator/types";
 import { validateInput } from "@/lib/calculator/validation";
@@ -72,6 +72,8 @@ export default function SimulatorForm() {
   }
 
   useEffect(() => {
+    // 初回描画の時点では保存値をまだ読み込んでいないため、ここで保存すると保存値を初期値で上書きしてしまう
+    if (input === DEFAULT_INPUT) return;
     storedInputCache = input;
     localStorage.setItem(STORAGE_KEY, JSON.stringify(input));
   }, [input]);
@@ -105,7 +107,13 @@ export default function SimulatorForm() {
               <label className={FIELD_LABEL_CLASS_NAME}>正社員の入力単位</label>
               <ModeToggle
                 value={input.employeeMode}
-                onChange={(employeeMode) => setInput((prev) => ({ ...prev, employeeMode }))}
+                onChange={(employeeMode) =>
+                  setInput((prev) => ({
+                    ...prev,
+                    employeeMode,
+                    employeeAmount: convertAmount(prev.employeeAmount, prev.employeeMode, employeeMode),
+                  }))
+                }
                 annualLabel="年収"
                 monthlyLabel="月給"
               />
@@ -113,17 +121,12 @@ export default function SimulatorForm() {
                 正社員の{input.employeeMode === "annual" ? "年収" : "月給"}（額面）
               </label>
               <div className="flex items-center gap-2">
-                <input
+                <NumberInput
                   id="employeeAmount"
-                  type="number"
-                  min={0}
-                  step={1}
+                  step="any"
                   value={input.employeeAmount / 10_000}
-                  onChange={(e) =>
-                    setInput((prev) => ({
-                      ...prev,
-                      employeeAmount: Number(e.target.value) * 10_000,
-                    }))
+                  onChange={(value) =>
+                    setInput((prev) => ({ ...prev, employeeAmount: value * 10_000 }))
                   }
                   className={AMOUNT_INPUT_CLASS_NAME}
                 />
@@ -136,7 +139,13 @@ export default function SimulatorForm() {
               <label className={FIELD_LABEL_CLASS_NAME}>フリーランスの入力単位</label>
               <ModeToggle
                 value={input.freelanceMode}
-                onChange={(freelanceMode) => setInput((prev) => ({ ...prev, freelanceMode }))}
+                onChange={(freelanceMode) =>
+                  setInput((prev) => ({
+                    ...prev,
+                    freelanceMode,
+                    freelanceAmount: convertAmount(prev.freelanceAmount, prev.freelanceMode, freelanceMode),
+                  }))
+                }
                 annualLabel="年間報酬"
                 monthlyLabel="月額報酬"
               />
@@ -144,17 +153,12 @@ export default function SimulatorForm() {
                 フリーランスの{input.freelanceMode === "annual" ? "報酬（年間）" : "報酬（月額）"}
               </label>
               <div className="flex items-center gap-2">
-                <input
+                <NumberInput
                   id="freelanceAmount"
-                  type="number"
-                  min={0}
-                  step={1}
+                  step="any"
                   value={input.freelanceAmount / 10_000}
-                  onChange={(e) =>
-                    setInput((prev) => ({
-                      ...prev,
-                      freelanceAmount: Number(e.target.value) * 10_000,
-                    }))
+                  onChange={(value) =>
+                    setInput((prev) => ({ ...prev, freelanceAmount: value * 10_000 }))
                   }
                   className={AMOUNT_INPUT_CLASS_NAME}
                 />
@@ -170,15 +174,13 @@ export default function SimulatorForm() {
                 必要経費率
               </label>
               <div className="flex items-center gap-1.5">
-                <input
+                <NumberInput
                   id="expenseRate"
-                  type="number"
-                  min={0}
                   max={100}
-                  step={1}
-                  value={Math.round(input.expenseRate * 100)}
-                  onChange={(e) =>
-                    setInput((prev) => ({ ...prev, expenseRate: Number(e.target.value) / 100 }))
+                  step="any"
+                  value={input.expenseRate * 100}
+                  onChange={(value) =>
+                    setInput((prev) => ({ ...prev, expenseRate: value / 100 }))
                   }
                   className={INPUT_CLASS_NAME}
                 />
@@ -191,15 +193,11 @@ export default function SimulatorForm() {
               <label htmlFor="dependents" className={FIELD_LABEL_CLASS_NAME}>
                 扶養人数
               </label>
-              <input
+              <NumberInput
                 id="dependents"
-                type="number"
-                min={0}
                 step={1}
                 value={input.dependents}
-                onChange={(e) =>
-                  setInput((prev) => ({ ...prev, dependents: Number(e.target.value) }))
-                }
+                onChange={(dependents) => setInput((prev) => ({ ...prev, dependents }))}
                 className={INPUT_CLASS_NAME}
               />
               <FieldError message={errors.dependents} />
@@ -209,13 +207,11 @@ export default function SimulatorForm() {
               <label htmlFor="age" className={FIELD_LABEL_CLASS_NAME}>
                 年齢
               </label>
-              <input
+              <NumberInput
                 id="age"
-                type="number"
-                min={0}
                 step={1}
                 value={input.age}
-                onChange={(e) => setInput((prev) => ({ ...prev, age: Number(e.target.value) }))}
+                onChange={(age) => setInput((prev) => ({ ...prev, age }))}
                 className={INPUT_CLASS_NAME}
               />
               <FieldError message={errors.age} />
@@ -272,7 +268,7 @@ export default function SimulatorForm() {
                 >
                   <BreakdownRow label="報酬総額" value={result.freelance.grossIncome} />
                   <BreakdownRow
-                    label={`必要経費（経費率${Math.round(input.expenseRate * 100)}%）`}
+                    label={`必要経費（経費率${formatInputNumber(input.expenseRate * 100)}%）`}
                     value={-result.freelance.expenses}
                   />
                   <BreakdownRow
@@ -304,7 +300,7 @@ export default function SimulatorForm() {
           <span className="text-zinc-400 transition-transform group-open:rotate-180">▾</span>
         </summary>
         <ul className="mt-4 grid grid-cols-1 gap-2 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400 sm:grid-cols-2">
-          <li>・フリーランスの必要経費率: {Math.round(input.expenseRate * 100)}%（入力で変更可能）</li>
+          <li>・フリーランスの必要経費率: {formatInputNumber(input.expenseRate * 100)}%（入力で変更可能）</li>
           <li>
             ・フリーランスの確定申告方式:{" "}
             {input.taxFilingType === "blue" ? "青色申告（65万円控除）" : "白色申告（控除なし）"}
@@ -325,6 +321,53 @@ export default function SimulatorForm() {
         </p>
       </details>
     </div>
+  );
+}
+
+/** 入力欄に表示する数値。小数第4位まで（万円単位の欄で1円単位まで）表示する */
+function formatInputNumber(value: number): string {
+  return String(Math.round(value * 10_000) / 10_000);
+}
+
+/**
+ * 入力途中の文字列（空欄や「12.」など）を保持する数値入力欄。
+ * 空欄は0として計算し、フォーカスが外れたら実際の値の表示に戻す。
+ */
+function NumberInput({
+  id,
+  value,
+  onChange,
+  max,
+  step,
+  className,
+}: {
+  id: string;
+  value: number;
+  onChange: (value: number) => void;
+  max?: number;
+  step: number | "any";
+  className: string;
+}) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const formatted = formatInputNumber(value);
+  const isDraftCurrent = draft !== null && formatInputNumber(Number(draft)) === formatted;
+
+  return (
+    <input
+      id={id}
+      type="number"
+      min={0}
+      max={max}
+      step={step}
+      value={isDraftCurrent ? draft : formatted}
+      onChange={(e) => {
+        const text = e.target.value.replace(/^0+(?=\d)/, "");
+        setDraft(text);
+        onChange(Number(text));
+      }}
+      onBlur={() => setDraft(null)}
+      className={className}
+    />
   );
 }
 

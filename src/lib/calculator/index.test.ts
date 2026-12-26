@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { simulate } from "./index";
+import { convertAmount, simulate } from "./index";
 
 describe("simulate", () => {
   it("正社員とフリーランスで異なる金額を独立して計算する", () => {
@@ -75,5 +75,22 @@ describe("simulate", () => {
     });
 
     expect(result.freelance.expenses).toBe(1_200_000);
+  });
+});
+
+describe("convertAmount", () => {
+  it("年額と月額を切り替えると金額を換算する", () => {
+    expect(convertAmount(6_000_000, "annual", "monthly")).toBe(500_000);
+    expect(convertAmount(500_000, "monthly", "annual")).toBe(6_000_000);
+  });
+
+  it("同じ入力単位なら金額を変えない", () => {
+    expect(convertAmount(6_000_000, "annual", "annual")).toBe(6_000_000);
+    expect(convertAmount(500_000, "monthly", "monthly")).toBe(500_000);
+  });
+
+  it("12で割り切れない年額も、月額に切り替えて戻すと元の金額になる", () => {
+    const monthly = convertAmount(5_000_000, "annual", "monthly");
+    expect(convertAmount(monthly, "monthly", "annual")).toBe(5_000_000);
   });
 });
