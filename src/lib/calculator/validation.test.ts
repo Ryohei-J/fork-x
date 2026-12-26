@@ -7,6 +7,7 @@ const VALID_INPUT: SimulatorInput = {
   employeeMode: "annual",
   freelanceAmount: 6_000_000,
   freelanceMode: "annual",
+  workingMonths: 12,
   dependents: 0,
   expenseRate: 0.1,
   taxFilingType: "blue",
@@ -43,5 +44,14 @@ describe("validateInput", () => {
     expect(validateInput({ ...VALID_INPUT, age: -1 }).age).toBeDefined();
     expect(validateInput({ ...VALID_INPUT, age: 30.5 }).age).toBeDefined();
     expect(validateInput({ ...VALID_INPUT, age: 200 }).age).toBeDefined();
+  });
+
+  it("稼働月数は1〜12の整数だけを受け付ける", () => {
+    for (const workingMonths of [1, 12]) {
+      expect(validateInput({ ...VALID_INPUT, workingMonths })).toEqual({});
+    }
+    for (const workingMonths of [0, 13, 1.5, NaN]) {
+      expect(validateInput({ ...VALID_INPUT, workingMonths }).workingMonths).toBeDefined();
+    }
   });
 });

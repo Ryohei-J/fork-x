@@ -22,6 +22,10 @@ export function validateInput(input: SimulatorInput): ValidationErrors {
     errors.freelanceAmount = "金額が大きすぎます";
   }
 
+  if (!Number.isInteger(input.workingMonths) || input.workingMonths < 1 || input.workingMonths > 12) {
+    errors.workingMonths = "1〜12の整数を入力してください";
+  }
+
   if (
     !Number.isFinite(input.dependents) ||
     !Number.isInteger(input.dependents) ||
