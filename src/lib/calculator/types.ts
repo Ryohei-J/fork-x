@@ -55,4 +55,6 @@ export interface FreelanceBreakdown extends ResultBreakdown {
 export interface SimulationResult {
   employee: EmployeeBreakdown;
   freelance: FreelanceBreakdown;
+  /** 正社員と同じ手取りになるフリーランスの年間報酬（円、1万円単位）。求められない場合は null */
+  breakEvenRevenue: number | null;
 }

@@ -1,3 +1,4 @@
+import { calcBreakEvenRevenue } from "./breakEven";
 import { calcEmployeeTakeHome } from "./employee";
 import { calcFreelanceTakeHome } from "./freelance";
 import type { IncomeInputMode, SimulationResult, SimulatorInput } from "./types";
@@ -22,10 +23,19 @@ export function simulate(input: SimulatorInput): SimulationResult {
   const employeeAnnual = toAnnualAmount(input.employeeAmount, input.employeeMode);
   const freelanceAnnual = toAnnualAmount(input.freelanceAmount, input.freelanceMode);
 
+  const employee = calcEmployeeTakeHome(employeeAnnual, input.dependents, input.age);
+
   return {
-    employee: calcEmployeeTakeHome(employeeAnnual, input.dependents, input.age),
+    employee,
     freelance: calcFreelanceTakeHome(
       freelanceAnnual,
+      input.dependents,
+      input.expenseRate,
+      input.taxFilingType,
+      input.age
+    ),
+    breakEvenRevenue: calcBreakEvenRevenue(
+      employee.takeHomePay,
       input.dependents,
       input.expenseRate,
       input.taxFilingType,
