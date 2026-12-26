@@ -4,7 +4,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import AdmaxAd from "@/components/AdmaxAd";
 import { convertAmount, simulate } from "@/lib/calculator";
 import { DEFAULT_FREELANCE_EXPENSE_RATE } from "@/lib/calculator/constants";
-import type { IncomeInputMode, SimulatorInput, TaxFilingType } from "@/lib/calculator/types";
+import type { ConsumptionTaxType, SimulatorInput } from "@/lib/calculator/types";
 import { validateInput } from "@/lib/calculator/validation";
 import { formatYen } from "@/lib/format";
 
@@ -31,6 +31,26 @@ const DEFAULT_INPUT: SimulatorInput = {
   expenseRate: DEFAULT_FREELANCE_EXPENSE_RATE,
   taxFilingType: "blue",
   age: 30,
+  consumptionTaxType: "exempt",
+};
+
+const TAX_FILING_LABELS = {
+  blue: "青色申告（65万円控除）",
+  white: "白色申告（控除なし）",
+};
+
+const CONSUMPTION_TAX_LABELS = {
+  exempt: "免税",
+  twentyPercent: "2割特例",
+  simplified: "簡易課税",
+};
+
+const CONSUMPTION_TAX_NOTES: Record<ConsumptionTaxType, string> = {
+  exempt: "インボイス登録をしておらず、2年前の課税売上が1,000万円以下の人など。納税はありません。",
+  twentyPercent:
+    "インボイス登録をきっかけに課税事業者になった人向け。受け取った消費税の20%を納めます。2年前の課税売上が1,000万円以下などの条件があり、個人は2026年分までです。",
+  simplified:
+    "2年前の課税売上が5,000万円以下で、事前に届け出た人向け。受け取った消費税の50%を納めます（サービス業の場合）。",
 };
 
 let storedInputCache: SimulatorInput | undefined;
@@ -105,7 +125,7 @@ export default function SimulatorForm() {
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
             <div className="flex flex-col gap-2">
               <label className={FIELD_LABEL_CLASS_NAME}>正社員の入力単位</label>
-              <ModeToggle
+              <OptionToggle
                 value={input.employeeMode}
                 onChange={(employeeMode) =>
                   setInput((prev) => ({
@@ -114,8 +134,7 @@ export default function SimulatorForm() {
                     employeeAmount: convertAmount(prev.employeeAmount, prev.employeeMode, employeeMode),
                   }))
                 }
-                annualLabel="年収"
-                monthlyLabel="月給"
+                options={{ annual: "年収", monthly: "月給" }}
               />
               <label htmlFor="employeeAmount" className={`mt-1 ${FIELD_LABEL_CLASS_NAME}`}>
                 正社員の{input.employeeMode === "annual" ? "年収" : "月給"}（額面）
@@ -130,14 +149,14 @@ export default function SimulatorForm() {
                   }
                   className={AMOUNT_INPUT_CLASS_NAME}
                 />
-                <span className="text-sm text-zinc-500">万円</span>
+                <span className="whitespace-nowrap text-sm text-zinc-500">万円</span>
               </div>
               <FieldError message={errors.employeeAmount} />
             </div>
 
             <div className="flex flex-col gap-2">
               <label className={FIELD_LABEL_CLASS_NAME}>フリーランスの入力単位</label>
-              <ModeToggle
+              <OptionToggle
                 value={input.freelanceMode}
                 onChange={(freelanceMode) =>
                   setInput((prev) => ({
@@ -146,11 +165,10 @@ export default function SimulatorForm() {
                     freelanceAmount: convertAmount(prev.freelanceAmount, prev.freelanceMode, freelanceMode),
                   }))
                 }
-                annualLabel="年間報酬"
-                monthlyLabel="月額報酬"
+                options={{ annual: "年間報酬", monthly: "月額報酬" }}
               />
               <label htmlFor="freelanceAmount" className={`mt-1 ${FIELD_LABEL_CLASS_NAME}`}>
-                フリーランスの{input.freelanceMode === "annual" ? "報酬（年間）" : "報酬（月額）"}
+                フリーランスの{input.freelanceMode === "annual" ? "報酬（年間・税込み）" : "報酬（月額・税込み）"}
               </label>
               <div className="flex items-center gap-2">
                 <NumberInput
@@ -162,8 +180,11 @@ export default function SimulatorForm() {
                   }
                   className={AMOUNT_INPUT_CLASS_NAME}
                 />
-                <span className="text-sm text-zinc-500">万円</span>
+                <span className="whitespace-nowrap text-sm text-zinc-500">万円</span>
               </div>
+              <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                消費税を別に受け取る契約なら、1.1倍した金額を入力してください
+              </p>
               <FieldError message={errors.freelanceAmount} />
             </div>
           </div>
@@ -220,22 +241,25 @@ export default function SimulatorForm() {
 
           <div className="flex flex-col gap-2">
             <label className={FIELD_LABEL_CLASS_NAME}>フリーランスの確定申告方式</label>
-            <div className="flex flex-wrap gap-2">
-              {(["blue", "white"] as TaxFilingType[]).map((type) => (
-                <button
-                  key={type}
-                  type="button"
-                  onClick={() => setInput((prev) => ({ ...prev, taxFilingType: type }))}
-                  className={`whitespace-nowrap rounded-full px-3 py-1 text-sm font-semibold transition-colors ${
-                    input.taxFilingType === type
-                      ? "bg-accent-600 text-white dark:bg-accent-500"
-                      : "border border-black/[.08] text-zinc-600 hover:bg-black/[.04] dark:border-white/[.145] dark:text-zinc-400 dark:hover:bg-white/[.06]"
-                  }`}
-                >
-                  {type === "blue" ? "青色申告（65万円控除）" : "白色申告（控除なし）"}
-                </button>
-              ))}
-            </div>
+            <OptionToggle
+              value={input.taxFilingType}
+              onChange={(taxFilingType) => setInput((prev) => ({ ...prev, taxFilingType }))}
+              options={TAX_FILING_LABELS}
+            />
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <label className={FIELD_LABEL_CLASS_NAME}>フリーランスの消費税</label>
+            <OptionToggle
+              value={input.consumptionTaxType}
+              onChange={(consumptionTaxType) =>
+                setInput((prev) => ({ ...prev, consumptionTaxType }))
+              }
+              options={CONSUMPTION_TAX_LABELS}
+            />
+            <p className="text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
+              {CONSUMPTION_TAX_NOTES[input.consumptionTaxType]}
+            </p>
           </div>
         </section>
 
@@ -272,6 +296,9 @@ export default function SimulatorForm() {
                     label={`必要経費（経費率${formatInputNumber(input.expenseRate * 100)}%）`}
                     value={-result.freelance.expenses}
                   />
+                  {result.freelance.consumptionTax > 0 && (
+                    <BreakdownRow label="消費税" value={-result.freelance.consumptionTax} />
+                  )}
                   <BreakdownRow
                     label="国民健康保険料"
                     value={-result.freelance.nationalHealthInsurance}
@@ -307,14 +334,18 @@ export default function SimulatorForm() {
           <li>・フリーランスの必要経費率: {formatInputNumber(input.expenseRate * 100)}%（入力で変更可能）</li>
           <li>
             ・フリーランスの確定申告方式:{" "}
-            {input.taxFilingType === "blue" ? "青色申告（65万円控除）" : "白色申告（控除なし）"}
+            {TAX_FILING_LABELS[input.taxFilingType]}
             （入力で変更可能）
           </li>
           <li>・社会保険料は全国平均レートによる概算。健康保険料率や国民健康保険料は都道府県・自治体ごとの実際の差を反映していません</li>
           <li>
-            ・「正社員と同じ手取りになるフリーランス報酬」は、入力した必要経費率・確定申告方式・扶養人数・年齢のもとで、手取りが正社員以上になる最小の報酬です（1万円単位）
+            ・「正社員と同じ手取りになるフリーランス報酬」は、入力した必要経費率・確定申告方式・消費税・扶養人数・年齢のもとで、手取りが正社員以上になる最小の報酬です（税込み、1万円単位）
           </li>
-          <li>・個人事業税・消費税は未算入（免税事業者を前提）</li>
+          <li>
+            ・フリーランスの消費税: {CONSUMPTION_TAX_LABELS[input.consumptionTaxType]}
+            （入力で変更可能）。報酬は税込みの受取額として扱い、納める消費税は経費として所得から差し引きます。実際の仕入れや経費から計算する本則課税には対応していません
+          </li>
+          <li>・個人事業税は未算入</li>
           <li>・介護保険料は40〜64歳のみ加算（年齢による他の控除の違いは未対応）</li>
           <li>
             ・住民税の非課税措置、国民健康保険料の均等割軽減（7割・5割・2割）は全国共通の基準額で概算反映していますが、実際の判定はより複雑です
@@ -378,31 +409,29 @@ function NumberInput({
   );
 }
 
-function ModeToggle({
+function OptionToggle<T extends string>({
   value,
   onChange,
-  annualLabel,
-  monthlyLabel,
+  options,
 }: {
-  value: IncomeInputMode;
-  onChange: (mode: IncomeInputMode) => void;
-  annualLabel: string;
-  monthlyLabel: string;
+  value: T;
+  onChange: (value: T) => void;
+  options: Record<T, string>;
 }) {
   return (
-    <div className="flex gap-2">
-      {(["annual", "monthly"] as IncomeInputMode[]).map((mode) => (
+    <div className="flex flex-wrap gap-2">
+      {(Object.keys(options) as T[]).map((option) => (
         <button
-          key={mode}
+          key={option}
           type="button"
-          onClick={() => onChange(mode)}
-          className={`rounded-full px-3 py-1 text-sm font-semibold transition-colors ${
-            value === mode
+          onClick={() => onChange(option)}
+          className={`whitespace-nowrap rounded-full px-3 py-1 text-sm font-semibold transition-colors ${
+            value === option
               ? "bg-accent-600 text-white dark:bg-accent-500"
               : "border border-black/[.08] text-zinc-600 hover:bg-black/[.04] dark:border-white/[.145] dark:text-zinc-400 dark:hover:bg-white/[.06]"
           }`}
         >
-          {mode === "annual" ? annualLabel : monthlyLabel}
+          {options[option]}
         </button>
       ))}
     </div>
@@ -448,7 +477,7 @@ function DiffSummary({
 function BreakEvenSummary({ revenue }: { revenue: number | null }) {
   return (
     <div className="mt-4 border-t border-black/[.08] pt-4 text-zinc-500 dark:border-white/[.145] dark:text-zinc-400">
-      <h2 className="text-xs font-semibold">正社員と同じ手取りになるフリーランス報酬</h2>
+      <h2 className="text-xs font-semibold">正社員と同じ手取りになるフリーランス報酬（税込み）</h2>
       {revenue === null ? (
         <p className="mt-1 text-sm">この条件では計算できません。正社員の年収か必要経費率を下げてください。</p>
       ) : (

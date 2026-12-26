@@ -27,19 +27,7 @@ export function simulate(input: SimulatorInput): SimulationResult {
 
   return {
     employee,
-    freelance: calcFreelanceTakeHome(
-      freelanceAnnual,
-      input.dependents,
-      input.expenseRate,
-      input.taxFilingType,
-      input.age
-    ),
-    breakEvenRevenue: calcBreakEvenRevenue(
-      employee.takeHomePay,
-      input.dependents,
-      input.expenseRate,
-      input.taxFilingType,
-      input.age
-    ),
+    freelance: calcFreelanceTakeHome(freelanceAnnual, input),
+    breakEvenRevenue: calcBreakEvenRevenue(employee.takeHomePay, input),
   };
 }
