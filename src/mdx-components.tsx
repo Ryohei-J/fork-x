@@ -42,6 +42,26 @@ export function useMDXComponents(components: MDXComponents): MDXComponents {
     strong: (props) => (
       <strong className="font-bold text-zinc-800 dark:text-zinc-200" {...props} />
     ),
+    table: (props) => (
+      <div className="overflow-x-auto">
+        <table
+          className="w-full border-collapse whitespace-nowrap text-sm tabular-nums text-zinc-600 dark:text-zinc-400"
+          {...props}
+        />
+      </div>
+    ),
+    th: (props) => (
+      <th
+        className="border-b-2 border-black/[.08] px-2 py-2 text-right font-bold text-zinc-800 first:text-left dark:border-white/[.145] dark:text-zinc-200"
+        {...props}
+      />
+    ),
+    td: (props) => (
+      <td
+        className="border-b border-black/[.08] px-2 py-2 text-right first:text-left dark:border-white/[.145]"
+        {...props}
+      />
+    ),
     hr: () => <hr className="border-black/[.08] dark:border-white/[.145]" />,
     a: ({ href, ...props }) => {
       const className =
